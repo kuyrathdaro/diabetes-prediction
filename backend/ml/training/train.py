@@ -4,6 +4,7 @@ import sklearn
 from ml import artifacts
 from ml.base import ModelSpec
 from ml.data import dataset_fingerprint, load_dataset
+from ml.decision import averages_by_age
 from ml.training.evaluate import cross_validate, describe
 
 # More people give steadier explanations, but slow down every prediction.
@@ -21,7 +22,10 @@ def train(spec: ModelSpec, algorithm: str, make_live: bool = True) -> str:
         reference = {"average": pipeline[:-1].transform(X).mean(axis=0)}
     else:
         reference = {"background": X.sample(min(BACKGROUND_PEOPLE, len(X)), random_state=0).to_numpy()}
-    trained = artifacts.TrainedModel(pipeline=pipeline, cutoff=spec.choose_cutoff(y), **reference)
+    trained = artifacts.TrainedModel(
+        pipeline=pipeline, cutoff=spec.choose_cutoff(y), **reference,
+        age_averages=averages_by_age(spec, X, y), age_factor=spec.age_factor,
+    )
     version = artifacts.save(spec.name, trained, {
         "model": spec.name,
         "algorithm": algorithm,
@@ -29,6 +33,7 @@ def train(spec: ModelSpec, algorithm: str, make_live: bool = True) -> str:
         "dataset_sha256": dataset_fingerprint(spec),
         "rows": len(y),
         "cutoff": trained.cutoff,
+        "age_factor": trained.age_factor,
         "metrics": metrics,
         "groups": groups,
         "scikit_learn": sklearn.__version__,

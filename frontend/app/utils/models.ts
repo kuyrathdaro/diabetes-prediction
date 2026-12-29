@@ -193,6 +193,20 @@ export function formatValue(field: HealthField, value: unknown) {
   return field.unit ? `${value} ${field.unit}` : String(value)
 }
 
+export function riskLabel(model: PredictionModel, higher: boolean, highForAge = false) {
+  if (highForAge) return 'High for your age'
+  return higher ? model.higherLabel : model.lowerLabel
+}
+
+/** Compares an estimate with the average for people of the same age. */
+export function compareWithAge(probability: number, average: number) {
+  const times = probability / average
+  const shown = `(${formatPercent(average)})`
+  if (times >= 1.2) return `That is ${times.toFixed(1).replace('.0', '')} times the average for your age ${shown}.`
+  if (times <= 0.8) return `That is below the average for your age ${shown}.`
+  return `That is close to the average for your age ${shown}.`
+}
+
 export function formatPercent(probability: number) {
   const percent = Math.round(probability * 100)
   if (percent < 1) return '<1%'

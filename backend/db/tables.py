@@ -19,6 +19,7 @@ model_versions = Table(
     Column("dataset_sha256", String, nullable=False),
     Column("rows", Integer, nullable=False),
     Column("cutoff", Float, nullable=False),
+    Column("age_factor", Float),
     Column("metrics", JSONB, nullable=False),
     # Counts per age group and sex in the dataset. Missing for older versions.
     Column("groups", JSONB(none_as_null=True)),

@@ -23,7 +23,7 @@ const sameData = computed(() => props.version.dataset_sha256 === props.live?.dat
           {{ algorithms[version.algorithm] }}, trained on {{ version.rows.toLocaleString('en-US') }} people<template v-if="live && !isLive">, {{ sameData ? 'same dataset as live' : 'different dataset from live' }}</template>
         </p>
         <p class="text-sm text-muted">
-          {{ estimates.toLocaleString('en-US') }} {{ estimates === 1 ? 'estimate' : 'estimates' }} made, counts as higher risk from {{ formatPercent(version.cutoff) }}
+          {{ estimates.toLocaleString('en-US') }} {{ estimates === 1 ? 'estimate' : 'estimates' }} made, counts as higher risk from {{ formatPercent(version.cutoff) }}<template v-if="version.age_factor">, or {{ version.age_factor }} times the average for the age</template>
         </p>
       </div>
       <UButton v-if="!isLive" color="neutral" variant="outline" class="shrink-0" :disabled="disabled" @click="$emit('makeLive')">

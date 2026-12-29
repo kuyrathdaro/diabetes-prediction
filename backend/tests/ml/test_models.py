@@ -1,15 +1,18 @@
+import numpy as np
 import pandas as pd
 import pytest
 
 from ml import artifacts
 from ml.data import load_dataset
+from ml.decision import MIN_CASES, average_for_age, averages_by_age, counts_as_higher
 from ml.training.evaluate import count_by_group, cross_validate
 from ml.lab import LAB
+from ml.inference import loader
 from ml.inference.loader import live_model
 from ml.inference.predict import predict
 from ml.registry import MODELS
 from ml.survey import SURVEY, age_group
-from tests.people import LAB_PATIENT
+from tests.people import LAB_PATIENT, YOUNG_PERSON_AT_RISK
 
 
 @pytest.mark.parametrize("age, group", [
@@ -78,6 +81,27 @@ def test_a_failed_save_leaves_nothing_behind(monkeypatch):
     with pytest.raises(OSError):
         artifacts.save("lab", artifacts.TrainedModel(None, 0.5), {})
     assert artifacts.list_versions("lab") == before
+
+
+def test_ages_with_few_cases_have_no_average():
+    X = pd.DataFrame({"Age": [1] * 100 + [2] * 100})
+    y = pd.Series([1] * (MIN_CASES - 1) + [0] * (101 - MIN_CASES) + [1] * 20 + [0] * 80)
+    averages = averages_by_age(SURVEY, X, y)
+    assert averages == {2.0: 0.2}
+    ages = pd.DataFrame({"Age": [1, 2, 2, 2]})
+    higher = counts_as_higher(np.array([0.1, 0.1, 0.39, 0.41]), 0.5, average_for_age(SURVEY, ages, averages), 2)
+    assert higher.tolist() == [False, False, False, True]
+
+
+def test_versions_from_before_the_age_comparison_still_work(monkeypatch):
+    version, trained = live_model("survey")
+    old = artifacts.TrainedModel(**{
+        key: value for key, value in vars(trained).items() if key not in ("age_averages", "age_factor")
+    })
+    assert predict(SURVEY, YOUNG_PERSON_AT_RISK)["high_for_age"] is True
+    monkeypatch.setitem(loader._loaded, "survey", (version, old))
+    young = predict(SURVEY, YOUNG_PERSON_AT_RISK)
+    assert (young["prediction"], young["age_average"], young["high_for_age"]) == (0, None, False)
 
 
 def test_survey_cutoff_is_the_average():

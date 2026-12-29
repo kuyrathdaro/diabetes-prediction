@@ -6,6 +6,11 @@ const props = defineProps<{ model: PredictionModel, result: PredictionResult, va
 const higher = computed(() => props.result.prediction === 1)
 const percent = computed(() => formatPercent(props.result.probability))
 const cutoff = computed(() => `${props.result.cutoff * 100}%`)
+const advice = computed(() => {
+  if (props.result.high_for_age) return 'This is not a diagnosis. Your risk is below the survey average, but well above most people your age. Mention it to a doctor at your next visit.'
+  if (higher.value) return 'This is not a diagnosis. Consider asking a doctor about a diabetes test.'
+  return 'This is not a diagnosis, and a low estimate can miss diabetes. See a doctor if you have symptoms or concerns.'
+})
 const skipped = computed(() => fieldsOf(props.model).filter(field => field.optional && props.values[field.name] === undefined))
 </script>
 
@@ -17,13 +22,16 @@ const skipped = computed(() => fieldsOf(props.model).filter(field => field.optio
           :name="higher ? 'i-lucide-triangle-alert' : 'i-lucide-circle-check'"
           :class="['size-5', higher ? 'text-warning' : 'text-success']"
         />
-        {{ higher ? model.higherLabel : model.lowerLabel }}
+        {{ riskLabel(model, higher, result.high_for_age) }}
       </p>
       <p data-testid="percent" class="mt-2 text-6xl font-semibold tracking-tight text-highlighted">
         {{ percent }}
       </p>
       <p class="mt-2 text-sm text-muted">
         {{ result.demo ? 'Demo only: this comes from made-up data and says nothing about you.' : model.meaning(percent) }}
+        <template v-if="result.age_average">
+          {{ compareWithAge(result.probability, result.age_average) }}
+        </template>
       </p>
     </div>
 
@@ -51,9 +59,7 @@ const skipped = computed(() => fieldsOf(props.model).filter(field => field.optio
       Estimated without {{ skipped.map(field => field.label.toLowerCase()).join(' and ') }}.
     </p>
     <p class="text-sm text-default">
-      {{ higher
-        ? 'This is not a diagnosis. Consider asking a doctor about a diabetes test.'
-        : 'This is not a diagnosis, and a low estimate can miss diabetes. See a doctor if you have symptoms or concerns.' }}
+      {{ advice }}
     </p>
   </div>
 </template>

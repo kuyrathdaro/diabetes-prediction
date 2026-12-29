@@ -9,6 +9,7 @@ from sklearn.model_selection import StratifiedKFold
 
 from ml.base import ModelSpec
 from ml.data import load_dataset
+from ml.decision import average_for_age, averages_by_age, counts_as_higher
 
 FOLDS = 5
 
@@ -23,8 +24,11 @@ def cross_validate(spec: ModelSpec, X: pd.DataFrame, y: pd.Series, algorithm: st
     for train, test in StratifiedKFold(FOLDS, shuffle=True, random_state=0).split(X, y):
         pipeline = spec.algorithms[algorithm]().fit(X.iloc[train], y.iloc[train])
         probability = pipeline.predict_proba(X.iloc[test])[:, 1]
-        # The cut-off comes from the training part only, as it does in real use.
-        flagged = probability >= spec.choose_cutoff(y.iloc[train])
+        # The cut-off and the averages come from the training part only, as they do in real use.
+        averages = averages_by_age(spec, X.iloc[train], y.iloc[train])
+        flagged = counts_as_higher(
+            probability, spec.choose_cutoff(y.iloc[train]), average_for_age(spec, X.iloc[test], averages), spec.age_factor,
+        )
         all_flagged.iloc[test] = flagged
         actual = y.iloc[test]
         scores.append({

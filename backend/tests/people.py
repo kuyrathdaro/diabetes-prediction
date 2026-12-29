@@ -22,3 +22,6 @@ SURVEY_PERSON = {
     "difficulty_walking": False,
     "physical_activity": True,
 }
+
+# Far above the average for 22, but below the survey average.
+YOUNG_PERSON_AT_RISK = {**SURVEY_PERSON, "age": 22, "bmi": 40, "general_health": 5, "high_cholesterol": False}

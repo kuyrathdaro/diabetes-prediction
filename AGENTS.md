@@ -16,6 +16,7 @@ A web app that estimates diabetes risk in two ways: `lab` (Pima study, eight hea
     - `lab.py`, `survey.py`: what is specific to each model, as a `ModelSpec`
     - `boosting.py`: gradient boosting, the alternative to each model's logistic regression
     - `registry.py`: the list of models
+    - `decision.py`: decides whether a risk counts as higher
     - `training/`: trains and evaluates any model
     - `inference/`: `loader.py` keeps the live versions in memory, `predict.py` makes the estimate, `explain.py` says what moved it (weights for logistic regression, exact Shapley values for anything else)
     - `train.py`, `evaluate.py`: only the commands
@@ -99,8 +100,9 @@ cd backend && pipx run pip-audit -r requirements.txt
 - The lab model's cut-off is 35%, chosen by the owner to miss fewer cases. A version keeps the cut-off it was trained with.
 - Only BMI and glucose have a "what if" slider (`whatIf` in `models.ts`). In the real models, a higher blood pressure or insulin lowers the risk and exercise hardly matters, so sliders for those would mislead people. The BMI slider stops at 18.5, so it never rewards being underweight. With gradient boosting, the lab estimate can still dip here and there while a slider rises.
 - "What if" requests send `?what_if=true`. They are never counted or saved to the history.
-- Accuracy is also split by age, and by sex for the survey (`groups` in each `ModelSpec`), and saved as counts with each version. Known weakness: the survey model finds few cases under 35, because of its single cut-off.
-- The survey model's cut-off is the survey average (14%), because a 50% cut-off would miss most cases. Its target includes prediabetes.
+- Accuracy is also split by age, and by sex for the survey (`groups` in each `ModelSpec`), and saved as counts with each version. Weakest group: under 35 in the survey model.
+- The survey model's cut-off is the survey average (14%), because a 50% cut-off would miss most cases. Its target includes prediabetes. Twice the average for a person's age also counts as higher (`age_factor`), because young people seldom reach 14%. A version keeps the averages it was trained with.
+- `ml/decision.py` decides what counts as higher, for training and predictions alike. Never compare with the cut-off anywhere else.
 - Never return exception text from the API. Log it instead. Validation errors say what is wrong, but never repeat the value.
 - Skin thickness and insulin are optional. When missing, the model gets 0, as in the training data.
 - API responses use `{ "message": ..., "data": ... }` through `api_response`.

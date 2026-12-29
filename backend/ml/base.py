@@ -24,6 +24,10 @@ class ModelSpec:
     """Picks the probability from which risk counts as higher, given the training targets."""
     groups: dict[str, Callable[[pd.DataFrame], pd.Series]]
     """What the accuracy is split by -> function that names the group of each person in the dataset."""
+    age_column: str | None = None
+    """Dataset column with the age, to compare people with others of the same age."""
+    age_factor: float | None = None
+    """How many times the average for their age also counts as higher risk."""
 
     @property
     def default_algorithm(self) -> str:

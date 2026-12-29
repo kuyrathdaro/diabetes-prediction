@@ -27,6 +27,8 @@ All notable changes to this project will be documented in this file.
 - Dark mode, an example button, and deleting single history entries
 
 ### Changed
+- The survey model also counts twice the average for a person's age as higher, and says "High for your age". Under 35 it finds 53.8% of cases instead of 19.9%, and flags 13.6% of people without diabetes instead of 1.5%. Overall recall goes from 77.2% to 78.1%, precision from 30.8% to 29.7% and accuracy from 72.7% to 71.2%. Train the survey model again to use it
+- Survey results show the average for the person's age
 - The lab model counts a risk of 35% or more as higher, instead of 50%. It finds 72.8% of people with diabetes instead of 57.5%. Of the people it flags, 63.6% have diabetes instead of 72.5%, and accuracy goes from 77.5% to 75.8%. Train the lab model again to use it
 - The lab API's message says "Higher estimated risk" or "Lower estimated risk", no longer that the person is or is not diabetic
 - Models are loaded once and kept in memory instead of read from disk for every prediction

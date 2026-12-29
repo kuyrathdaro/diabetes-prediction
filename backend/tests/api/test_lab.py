@@ -32,6 +32,11 @@ def test_unmeasured_values_are_accepted_and_not_explained():
     assert {factor["feature"] for factor in factors} == set(LAB_PATIENT) - {"skin_thickness", "insulin"}
 
 
+def test_ages_are_not_compared():
+    data = client.post("/predict-diabetes", json=LAB_PATIENT).json()["data"]
+    assert data["age_average"] is None and data["high_for_age"] is False
+
+
 def test_the_message_is_not_a_diagnosis():
     message = client.post("/predict-diabetes", json={**LAB_PATIENT, "glucose": 199}).json()["message"]
     assert message == "Higher estimated risk"
