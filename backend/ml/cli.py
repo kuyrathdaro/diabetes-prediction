@@ -7,7 +7,7 @@ from ml.data import dataset_path
 from ml.registry import MODELS
 
 
-def run_for_models(action: Callable[[ModelSpec], None], description: str):
+def run_for_models(action: Callable[[ModelSpec], object], description: str):
     """Runs a command for the model named on the command line, or for all whose dataset is present."""
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("model", nargs="?", choices=MODELS, help="only this model")

@@ -1,5 +1,3 @@
-import json
-
 import pytest
 
 from ml import artifacts
@@ -34,12 +32,24 @@ def test_evaluation_finds_the_pattern_in_the_data(spec):
 
 @pytest.mark.parametrize("spec", MODELS.values(), ids=MODELS)
 def test_training_records_how_the_model_was_made(spec):
-    metadata = json.loads((artifacts.model_dir(spec.name) / "metadata.json").read_text())
+    metadata = artifacts.list_versions(spec.name)[0]
     X, y = load_dataset(spec)
     assert metadata["rows"] == len(y)
     assert len(metadata["dataset_sha256"]) == 64
     assert metadata["metrics"] == cross_validate(spec, X, y)
     assert metadata["cutoff"] == artifacts.load(spec.name).cutoff
+
+
+def test_a_failed_save_leaves_nothing_behind(monkeypatch):
+    before = artifacts.list_versions("lab")
+
+    def fail(*args):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(artifacts.joblib, "dump", fail)
+    with pytest.raises(OSError):
+        artifacts.save("lab", artifacts.TrainedModel(None, 0.5, None), {})
+    assert artifacts.list_versions("lab") == before
 
 
 def test_survey_cutoff_is_the_average():

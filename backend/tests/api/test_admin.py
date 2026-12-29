@@ -1,0 +1,127 @@
+import time
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.core import auth, config as app_config, training
+from app.main import app
+from ml import artifacts, config
+from tests.people import LAB_PATIENT
+
+PASSWORD = "correct horse battery"
+client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def admin_enabled(monkeypatch):
+    monkeypatch.setattr(app_config, "ADMIN_PASSWORD", PASSWORD)
+    monkeypatch.setattr(training, "_job", None)
+    auth._sessions.clear()
+    auth._failures.clear()
+
+
+@pytest.fixture
+def admin():
+    token = client.post("/admin/login", json={"password": PASSWORD}).json()["data"]["token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+def state(admin):
+    data = client.get("/admin/models", headers=admin).json()["data"]
+    return {model["name"]: model for model in data["models"]}, data["job"]
+
+
+def wait_for_training(admin):
+    for _ in range(200):
+        job = state(admin)[1]
+        if job["status"] != "running":
+            return job
+        time.sleep(0.05)
+    raise AssertionError("Training did not finish")
+
+
+ROUTES = [
+    ("GET", "/admin/models", None),
+    ("POST", "/admin/models/lab/train", None),
+    ("POST", "/admin/models/lab/live", {"version": "x"}),
+    ("POST", "/admin/logout", None),
+]
+
+
+@pytest.mark.parametrize("method, path, body", ROUTES)
+@pytest.mark.parametrize("headers", [{}, {"Authorization": "Bearer wrong"}, {"Authorization": "Bearer "}])
+def test_every_admin_route_needs_a_login(method, path, body, headers):
+    assert client.request(method, path, json=body, headers=headers).status_code == 401
+
+
+def test_all_admin_routes_are_covered_above():
+    paths = {path for path in app.openapi()["paths"] if path.startswith("/admin")}
+    assert paths - {"/admin/login"} == {path.replace("/lab/", "/{name}/") for _, path, _ in ROUTES}
+
+
+@pytest.mark.parametrize("password", ["", "short"])
+def test_admin_is_off_without_a_strong_password(monkeypatch, password):
+    monkeypatch.setattr(app_config, "ADMIN_PASSWORD", password)
+    assert client.post("/admin/login", json={"password": password}).status_code == 503
+    assert client.get("/admin/models").status_code == 503
+
+
+def test_wrong_passwords_lock_the_login():
+    for _ in range(auth.MAX_FAILURES):
+        assert client.post("/admin/login", json={"password": "wrong"}).status_code == 401
+    assert client.post("/admin/login", json={"password": PASSWORD}).status_code == 429
+
+
+def test_sessions_end(admin):
+    assert client.post("/admin/logout", headers=admin).status_code == 200
+    assert client.get("/admin/models", headers=admin).status_code == 401
+
+
+def test_sessions_expire(admin):
+    for token in auth._sessions:
+        auth._sessions[token] = time.monotonic() - 1
+    assert client.get("/admin/models", headers=admin).status_code == 401
+
+
+def test_training_adds_a_version_that_waits_until_it_is_made_live(admin):
+    before = state(admin)[0]["lab"]
+    assert client.post("/admin/models/lab/train", headers=admin).status_code == 202
+    job = wait_for_training(admin)
+    assert job["status"] == "done"
+
+    after = state(admin)[0]["lab"]
+    assert after["live"] == before["live"] != job["version"]
+    assert [version["version"] for version in after["versions"]] == [job["version"], *(v["version"] for v in before["versions"])]
+
+    for version in (job["version"], before["live"]):
+        response = client.post("/admin/models/lab/live", json={"version": version}, headers=admin)
+        assert response.status_code == 200
+        assert state(admin)[0]["lab"]["live"] == version
+        assert client.post("/predict-diabetes", json=LAB_PATIENT).status_code == 200
+
+
+def test_only_one_training_runs_at_a_time(admin, monkeypatch):
+    monkeypatch.setattr(training, "_job", {"model": "survey", "status": "running", "version": None})
+    assert client.post("/admin/models/lab/train", headers=admin).status_code == 409
+
+
+def test_failed_training_hides_details_and_keeps_the_live_model(admin, monkeypatch):
+    def fail(*args, **kwargs):
+        raise RuntimeError("/secret/path")
+
+    monkeypatch.setattr(training, "train", fail)
+    live = artifacts.live_version("lab")
+    client.post("/admin/models/lab/train", headers=admin)
+    assert wait_for_training(admin) == {"model": "lab", "status": "failed", "version": None}
+    assert artifacts.live_version("lab") == live
+
+
+def test_missing_dataset_is_reported(admin, monkeypatch, tmp_path):
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    assert state(admin)[0]["lab"]["dataset_ready"] is False
+    assert client.post("/admin/models/lab/train", headers=admin).status_code == 409
+
+
+@pytest.mark.parametrize("name, version, status", [("lab", "../../survey", 404), ("lab", "nope", 404), ("nope", "x", 404)])
+def test_unknown_models_and_versions_are_rejected(admin, name, version, status):
+    assert client.post(f"/admin/models/{name}/live", json={"version": version}, headers=admin).status_code == status

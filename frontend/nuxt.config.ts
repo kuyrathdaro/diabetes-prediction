@@ -16,6 +16,10 @@ export default defineNuxtConfig({
       link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
     },
   },
+  // The admin page needs the browser's saved session, so it skips server rendering.
+  routeRules: {
+    '/admin': { ssr: false },
+  },
   runtimeConfig: {
     public: {
       // Override with NUXT_PUBLIC_API_BASE.

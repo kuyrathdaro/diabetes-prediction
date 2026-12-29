@@ -10,6 +10,11 @@
 - [x] Secure the API: training is a command, value limits, allowed origins, no internal error text
 - [x] Add a second model from the CDC survey, with its own form and no blood test
 - [x] Separate the web API from the model code, with repeatable training and evaluation
+- [x] Admin page, step one: login, training, comparing and switching model versions
+
+## Next
+
+- [ ] Admin page, step two: choose the algorithm (logistic regression or gradient boosting), and which options visitors see
 
 ## Proposed, awaiting the owner's approval
 

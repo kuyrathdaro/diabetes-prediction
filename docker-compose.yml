@@ -11,6 +11,8 @@ services:
     environment:
       # The address people open in the browser. Separate several with commas.
       ALLOWED_ORIGINS: http://localhost:3000
+      # Turns on the admin page. Put ADMIN_PASSWORD=... in a .env file next to this one.
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     networks:
       - diabetes-net
 
