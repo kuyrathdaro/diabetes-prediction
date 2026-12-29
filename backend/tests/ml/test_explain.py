@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from ml.data import load_dataset
-from ml.explain import shapley
+from ml.inference.explain import shapley
 from ml.lab import LAB
 
 

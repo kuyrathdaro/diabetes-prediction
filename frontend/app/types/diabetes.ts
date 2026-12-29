@@ -15,6 +15,8 @@ export interface PredictionResult {
   /** Estimates from here up count as higher risk. */
   cutoff: number
   factors: Factor[]
+  /** Which trained version made the estimate. */
+  model_version: string
 }
 
 export interface PredictionResponse {
@@ -28,6 +30,8 @@ export interface HistoryEntry {
   prediction: boolean
   /** Missing on entries saved before the survey model: those are 'lab'. */
   model?: ModelId
+  /** Which trained version made the estimate. Missing on older entries. */
+  model_version?: string
   /** Missing on entries saved by release 1.1.0 and earlier. */
   probability?: number
   /** The answers, stored next to the fields above. */

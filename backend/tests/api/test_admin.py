@@ -102,6 +102,7 @@ def test_training_adds_a_version_that_waits_until_it_is_made_live(admin, algorit
         assert state(admin)[0]["lab"]["live"] == version
         response = client.post("/predict-diabetes", json=LAB_PATIENT)
         assert response.status_code == 200
+        assert response.json()["data"]["model_version"] == version
         assert {factor["feature"] for factor in response.json()["data"]["factors"]} == set(LAB_PATIENT)
 
 

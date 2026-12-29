@@ -17,5 +17,8 @@ RUN mkdir -p models data
 # 6. Expose FastAPI port
 EXPOSE 8000
 
-# 7. Command to run the FastAPI app
+# 7. Let Docker check that the server answers
+HEALTHCHECK --start-period=30s CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+
+# 8. Command to run the FastAPI app
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

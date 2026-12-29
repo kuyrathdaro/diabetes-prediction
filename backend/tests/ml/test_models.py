@@ -2,9 +2,10 @@ import pytest
 
 from ml import artifacts
 from ml.data import load_dataset
-from ml.evaluate import cross_validate
+from ml.training.evaluate import cross_validate
 from ml.lab import LAB
-from ml.predict import predict
+from ml.inference.loader import live_model
+from ml.inference.predict import predict
 from ml.registry import MODELS
 from ml.survey import SURVEY, age_group
 from tests.people import LAB_PATIENT
@@ -39,7 +40,7 @@ def test_training_records_how_the_model_was_made(spec):
     assert metadata["rows"] == len(y)
     assert len(metadata["dataset_sha256"]) == 64
     assert metadata["metrics"] == cross_validate(spec, X, y, "logistic")
-    assert metadata["cutoff"] == artifacts.load(spec.name).cutoff
+    assert metadata["cutoff"] == live_model(spec.name)[1].cutoff
 
 
 def test_a_failed_save_leaves_nothing_behind(monkeypatch):
@@ -56,4 +57,4 @@ def test_a_failed_save_leaves_nothing_behind(monkeypatch):
 
 def test_survey_cutoff_is_the_average():
     _, y = load_dataset(SURVEY)
-    assert artifacts.load("survey").cutoff == pytest.approx(y.mean())
+    assert live_model("survey")[1].cutoff == pytest.approx(y.mean())

@@ -12,9 +12,9 @@
 - [x] Separate the web API from the model code, with repeatable training and evaluation
 - [x] Admin page, step one: login, training, comparing and switching model versions
 - [x] Admin page, step two: choosing the algorithm, and which options visitors see
+- [x] Separate inference from training, load each model once, and add a health check
 
 ## Proposed, awaiting the owner's approval
 
 - [ ] Treat zeros as missing when training
 - [ ] Catch more diabetic cases, accepting more false alarms
-- [ ] Load the model once instead of on every request
