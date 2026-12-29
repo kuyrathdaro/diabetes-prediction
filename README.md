@@ -66,7 +66,7 @@ The app has two models, each with its own dataset. Save the files in `backend/da
     python -m ml.train
     ```
 
-    This trains every model whose dataset is present and saves it as a new version in `models/`, with a `metadata.json` that records the date, dataset and accuracy. The new version goes live right away. To train only one, add `lab` or `survey`.
+    This trains every model whose dataset is present and saves it as a new version in `models/`, with a `metadata.json` that records the date, dataset and accuracy. The new version goes live right away. Add `--algorithm boosting` to use gradient boosting instead of logistic regression. To train only one, add `lab` or `survey`.
 
 3. **Run FastAPI server:**
     ```bash
@@ -90,7 +90,7 @@ ALLOWED_ORIGINS=https://example.com uvicorn app.main:app
 
 ## Admin Page
 
-Open `/admin` on the frontend to train a new version of a model, compare its accuracy with the live one, and choose which version visitors use.
+Open `/admin` on the frontend to train a new version of a model, compare its accuracy with the live one, and choose which version visitors use. You can also pick the algorithm, and turn either way of estimating on or off for visitors.
 
 1. Choose a password of 12 characters or more, and start the backend with it. Don't save it in the code.
     - **Docker:** put `ADMIN_PASSWORD=your-password` in a `.env` file next to `docker-compose.yml`
@@ -117,6 +117,13 @@ python -m ml.evaluate
 |---|---|---|---|---|
 | With lab results | 57.5% | 72.5% | 77.5% | 0.834 |
 | Without a blood test | 77.2% | 30.8% | 72.7% | 0.823 |
+
+Both use logistic regression. Gradient boosting is available with `--algorithm boosting`, for `ml.evaluate` and `ml.train`, but it does about the same here:
+
+| Model, gradient boosting | Recall | Precision | Accuracy | ROC AUC |
+|---|---|---|---|---|
+| With lab results | 58.6% | 67.1% | 75.5% | 0.823 |
+| Without a blood test | 79.0% | 30.1% | 71.5% | 0.824 |
 
 Accuracy alone is misleading for the survey: always answering "no" would score 86%, and find nobody.
 

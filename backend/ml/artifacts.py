@@ -21,8 +21,10 @@ from ml import config
 class TrainedModel:
     pipeline: Pipeline
     cutoff: float
-    average: np.ndarray
-    """Mean of the encoded training data, the reference point for explanations."""
+    average: np.ndarray | None = None
+    """Logistic regression only: mean of the encoded training data, the reference for explanations."""
+    background: np.ndarray | None = None
+    """Other algorithms: a sample of the training data, the reference for explanations."""
 
 
 def _versions_dir(name: str) -> Path:
@@ -54,7 +56,8 @@ def save(name: str, trained: TrainedModel, metadata: dict) -> str:
 def list_versions(name: str) -> list[dict]:
     """The metadata of every saved version, newest first."""
     files = _versions_dir(name).glob("[!.]*/metadata.json")
-    return [json.loads(file.read_text()) for file in sorted(files, reverse=True)]
+    # Versions saved before there was a choice have no algorithm recorded.
+    return [{"algorithm": "logistic", **json.loads(file.read_text())} for file in sorted(files, reverse=True)]
 
 
 def live_version(name: str) -> str | None:

@@ -8,6 +8,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 - Admin page at `/admin` to train models, compare versions and switch between them. Set `ADMIN_PASSWORD` to turn it on
+- Gradient boosting as a second algorithm, from the admin page or with `--algorithm boosting`. Logistic regression stays the default
+- The admin can turn either way of estimating on or off for visitors
 - AGENTS.md, CLAUDE.md, GEMINI.md and PLAN.md
 - A second way to estimate risk: nine questions without a blood test, using the CDC Diabetes Health Indicators survey. Train it with `python -m ml.train`
 - `python -m ml.evaluate` measures recall, precision and accuracy with cross-validation. Training records the same numbers in `metadata.json`

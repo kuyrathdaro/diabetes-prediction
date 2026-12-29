@@ -18,7 +18,7 @@ onBeforeUnmount(admin.stopPolling)
           Models
         </h1>
         <p class="mt-2 text-muted">
-          Train new versions, compare them, and choose which one visitors use.
+          Train new versions, compare them, and choose what visitors use.
         </p>
       </div>
       <UButton color="neutral" variant="ghost" icon="i-lucide-log-out" @click="admin.logout()">

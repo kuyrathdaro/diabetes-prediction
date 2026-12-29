@@ -2,7 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from app.core import auth
 from app.core.training import AlreadyTraining, current_job, start_training
-from app.schemas.admin import LiveInput, LoginInput
+from app.core.visibility import LastVisibleModel, set_visible, visible_models
+from app.schemas.admin import LiveInput, LoginInput, TrainInput, VisibleInput
 from app.utils.response import api_response
 from ml import artifacts
 from ml.base import ModelSpec
@@ -32,12 +33,15 @@ def logout(token: str = Depends(auth.require_admin)):
 @router.get("/models", dependencies=[Depends(auth.require_admin)])
 def list_models():
     """Every model with its saved versions, and the running or last training."""
+    visible = visible_models()
     return api_response(message="Success", data={
         "models": [
             {
                 "name": spec.name,
                 "dataset": spec.dataset,
                 "dataset_ready": dataset_path(spec).exists(),
+                "algorithms": list(spec.algorithms),
+                "visible": spec.name in visible,
                 "live": artifacts.live_version(spec.name),
                 "versions": artifacts.list_versions(spec.name),
             }
@@ -48,12 +52,14 @@ def list_models():
 
 
 @router.post("/models/{name}/train", dependencies=[Depends(auth.require_admin)])
-def train(spec: ModelSpec = Depends(find_model)):
+def train(data: TrainInput, spec: ModelSpec = Depends(find_model)):
     """Starts training a new version. It does not go live unless it is the first."""
+    if data.algorithm not in spec.algorithms:
+        raise HTTPException(status_code=422, detail="Unknown algorithm.")
     if not dataset_path(spec).exists():
         raise HTTPException(status_code=409, detail="The dataset is missing on the server.")
     try:
-        start_training(spec)
+        start_training(spec, data.algorithm)
     except AlreadyTraining:
         raise HTTPException(status_code=409, detail="Another training is still running.")
     return api_response(message="Training started", status_code=202)
@@ -67,3 +73,13 @@ def make_live(data: LiveInput, spec: ModelSpec = Depends(find_model)):
     except KeyError:
         raise HTTPException(status_code=404, detail="Unknown version.")
     return api_response(message="Version is live")
+
+
+@router.post("/models/{name}/visible", dependencies=[Depends(auth.require_admin)])
+def change_visibility(data: VisibleInput, spec: ModelSpec = Depends(find_model)):
+    """Turns a model on or off for visitors."""
+    try:
+        set_visible(spec.name, data.visible)
+    except LastVisibleModel:
+        raise HTTPException(status_code=409, detail="At least one option must stay on.")
+    return api_response(message="Saved")

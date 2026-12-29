@@ -7,9 +7,11 @@ Shared instructions for every AI coding agent. `CLAUDE.md` and `GEMINI.md` impor
 A web app that estimates diabetes risk in two ways: `lab` (Pima study, eight health values) and `survey` (CDC BRFSS 2015, nine questions without a blood test). It is educational, not a medical device.
 
 - `backend/`: Python 3.14
-  - `app/`: FastAPI web API only. Routes in `app/api/v1/predict.py`: `POST /predict-diabetes` (lab) and `POST /predict-diabetes/survey`. Admin routes in `app/api/v1/admin.py`, with login in `app/core/auth.py` and background training in `app/core/training.py`. Request schemas in `app/schemas/`
+  - `app/`: FastAPI web API only. Routes in `app/api/v1/predict.py`: `POST /predict-diabetes` (lab) and `POST /predict-diabetes/survey`. `GET /models` lists what visitors can use. Admin routes in `app/api/v1/admin.py`, with login in `app/core/auth.py` and background training in `app/core/training.py`. `app/core/visibility.py` turns models on or off for visitors, saved in `models/settings.json`. Request schemas in `app/schemas/`
   - `ml/`: scikit-learn models. Must not import from `app/`
     - `lab.py`, `survey.py`: what is specific to each model, as a `ModelSpec`
+    - `boosting.py`: gradient boosting, the alternative to each model's logistic regression
+    - `explain.py`: what moved an estimate. Weights for logistic regression, exact Shapley values for anything else
     - `registry.py`: the list of models
     - `train.py`, `evaluate.py`, `predict.py`: shared by all models
     - `artifacts.py`: saves versions in `models/<name>/versions/<version>/`; `models/<name>/live.json` names the one that makes predictions
@@ -67,6 +69,7 @@ cd backend && pipx run pip-audit -r requirements.txt
 - To add a model: write its `ModelSpec` in `ml/`, add it to `registry.py`, then add a schema, a route and an entry in `models.ts`.
 - Never make training or switching models public. Every `/admin` route except login needs `require_admin`, and `tests/api/test_admin.py` checks it.
 - Training from the admin page never goes live by itself, except the first version. `python -m ml.train` does.
+- `python -m ml.train` uses logistic regression unless told otherwise, even when the live version uses another algorithm.
 - Admin sessions live in memory, so the API runs with one worker.
 - When a model changes, report its recall and precision before and after, not only its accuracy.
 - The survey model's cut-off is the survey average (14%), because a 50% cut-off would miss most cases. Its target includes prediabetes.

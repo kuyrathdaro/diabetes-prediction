@@ -3,7 +3,9 @@ import type { ModelId } from '~/types/diabetes'
 
 const selected = defineModel<ModelId>({ required: true })
 
-const items = modelList.map(model => ({ value: model.id, label: model.name, description: model.summary }))
+const props = defineProps<{ visible: ModelId[] }>()
+
+const items = computed(() => modelList.filter(model => props.visible.includes(model.id)).map(model => ({ value: model.id, label: model.name, description: model.summary })))
 </script>
 
 <template>

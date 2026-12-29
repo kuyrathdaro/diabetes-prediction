@@ -20,19 +20,19 @@ def current_job() -> dict | None:
     return dict(_job) if _job else None
 
 
-def start_training(spec: ModelSpec):
+def start_training(spec: ModelSpec, algorithm: str):
     global _job
     with _lock:
         if _job and _job["status"] == "running":
             raise AlreadyTraining
         _job = {"model": spec.name, "status": "running", "version": None}
-    Thread(target=_run, args=(spec,), name=f"train-{spec.name}", daemon=True).start()
+    Thread(target=_run, args=(spec, algorithm), name=f"train-{spec.name}", daemon=True).start()
 
 
-def _run(spec: ModelSpec):
+def _run(spec: ModelSpec, algorithm: str):
     global _job
     try:
-        version = train(spec, make_live=False)
+        version = train(spec, algorithm, make_live=False)
         _job = {"model": spec.name, "status": "done", "version": version}
     except Exception:
         logger.exception("Training the %s model failed", spec.name)
