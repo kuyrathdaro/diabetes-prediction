@@ -18,3 +18,7 @@ coverage
 output
 build
 .cache
+e2e
+playwright.config.ts
+test-results
+playwright-report

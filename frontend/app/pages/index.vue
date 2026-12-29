@@ -1,15 +1,19 @@
 <script setup lang="ts">
 const store = useDiabetesStore()
 const panel = useTemplateRef<HTMLElement>('panel')
+const columns = useTemplateRef<HTMLElement>('columns')
 
 onMounted(store.loadModels)
 
-// On phones the result sits below the form, so bring it into view.
+// On phones the result sits below the form. Beside it, a low window can hide the top of the result.
 async function showResult() {
   await nextTick()
-  if (window.matchMedia('(min-width: 1024px)').matches) return
+  const beside = window.matchMedia('(min-width: 1024px)').matches
+  const headerHeight = 56
+  if (beside && panel.value && panel.value.getBoundingClientRect().top >= headerHeight) return
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  panel.value?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' })
+  const target = beside ? columns.value : panel.value
+  target?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' })
 }
 </script>
 
@@ -27,7 +31,7 @@ async function showResult() {
 
     <ModelPicker v-if="store.visible.length > 1" v-model="store.modelId" :visible="store.visible" class="mt-8" />
 
-    <div class="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <div ref="columns" class="mt-6 grid scroll-mt-20 items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <UCard>
         <PredictionForm :key="store.modelId" :model="store.model" @predicted="showResult" />
       </UCard>

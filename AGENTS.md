@@ -27,6 +27,7 @@ A web app that estimates diabetes risk in two ways: `lab` (Pima study, eight hea
   - `app/stores/diabetes.ts`: prediction and history state
   - `app/pages/admin.vue`, `app/stores/admin.ts`: admin page, rendered in the browser only
   - `app/services/`: API call and IndexedDB storage
+  - `e2e/`: browser tests (Playwright). `test.ts` has what they share
 
 ## Run
 
@@ -62,7 +63,15 @@ Set `NUXT_PUBLIC_API_BASE` to point the frontend at another backend, and `ALLOWE
 cd backend && python -m pytest
 ```
 
-The tests need `DATABASE_URL`, but no datasets or trained models. They use a schema of their own and remove it, so any Postgres will do. They check that the code works, not how good the models are: use `python -m ml.evaluate` for that. There are no frontend tests: build it and check the page at desktop and phone widths.
+The tests need `DATABASE_URL`, but no datasets or trained models. They use a schema of their own and remove it, so any Postgres will do. They check that the code works, not how good the models are: use `python -m ml.evaluate` for that.
+
+The browser tests in `frontend/e2e/` need the app running with `DEMO=1`, on ports 3000 and 8000:
+
+```bash
+cd frontend && ADMIN_PASSWORD=<the server's password> npm run e2e
+```
+
+They refuse to run on real models, because they train and switch versions. For changes to the look, also check the page yourself at desktop and phone widths. `.github/workflows/checks.yml` runs all of this on every pull request.
 
 Check dependencies for known vulnerabilities:
 
@@ -88,7 +97,7 @@ cd backend && pipx run pip-audit -r requirements.txt
 - When a model changes, report its recall and precision before and after, not only its accuracy.
 - The lab model's cut-off is 35%, chosen by the owner to miss fewer cases. A version keeps the cut-off it was trained with.
 - The survey model's cut-off is the survey average (14%), because a 50% cut-off would miss most cases. Its target includes prediabetes.
-- Never return exception text from the API. Log it instead.
+- Never return exception text from the API. Log it instead. Validation errors say what is wrong, but never repeat the value.
 - Skin thickness and insulin are optional. When missing, the model gets 0, as in the training data.
 - API responses use `{ "message": ..., "data": ... }` through `api_response`.
 - Pin direct Python dependencies in `requirements.txt`, stable releases only, saved as UTF-8.

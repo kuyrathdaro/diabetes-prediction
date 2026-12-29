@@ -15,6 +15,7 @@
 - [x] Separate inference from training, load each model once, and add a health check
 - [x] Postgres for model versions, settings, sign-ins, activity and daily counts, with a one-command Docker setup and a demo mode
 - [x] Catch more diabetic cases with lab results, by lowering the cut-off from 50% to 35%
+- [x] Browser tests in the project, and every check run by GitHub on each pull request
 
 ## Proposed, awaiting the owner's approval
 

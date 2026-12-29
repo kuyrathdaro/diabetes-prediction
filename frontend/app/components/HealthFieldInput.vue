@@ -18,6 +18,7 @@ const value = defineModel<any>()
     v-else-if="field.type === 'choice'"
     v-model="value"
     :items="field.options"
+    :aria-label="field.label"
     orientation="horizontal"
     variant="table"
     indicator="hidden"
