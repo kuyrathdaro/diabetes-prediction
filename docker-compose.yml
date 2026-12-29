@@ -1,4 +1,24 @@
+# Start everything: docker compose up --build
+# Needs a .env file next to this one. Copy .env.example to make it.
 services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: diabetes-postgres
+    environment:
+      POSTGRES_DB: diabetes
+      POSTGRES_USER: diabetes
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env and set POSTGRES_PASSWORD}
+    # Only reachable from this computer. Change POSTGRES_PORT if another Postgres already uses 5432.
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "diabetes", "-h", "127.0.0.1"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
   backend:
     build:
       context: ./backend
@@ -9,12 +29,16 @@ services:
       - ./backend/data:/app/data
       - ./backend/models:/app/models
     environment:
+      # The password is separate, so it may contain any character.
+      DATABASE_URL: postgresql://diabetes@postgres:5432/diabetes
+      PGPASSWORD: ${POSTGRES_PASSWORD}
       # The address people open in the browser. Separate several with commas.
       ALLOWED_ORIGINS: http://localhost:3000
-      # Turns on the admin page. Put ADMIN_PASSWORD=... in a .env file next to this one.
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
-    networks:
-      - diabetes-net
+      DEMO: ${DEMO:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   frontend:
     build:
@@ -24,11 +48,8 @@ services:
       - "3000:3000"
     environment:
       NUXT_PUBLIC_API_BASE: http://localhost:8000
-    networks:
-      - diabetes-net
     depends_on:
       - backend
 
-networks:
-  diabetes-net:
-    driver: bridge
+volumes:
+  postgres-data:

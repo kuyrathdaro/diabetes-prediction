@@ -13,6 +13,7 @@
 - [x] Admin page, step one: login, training, comparing and switching model versions
 - [x] Admin page, step two: choosing the algorithm, and which options visitors see
 - [x] Separate inference from training, load each model once, and add a health check
+- [x] Postgres for model versions, settings, sign-ins, activity and daily counts, with a one-command Docker setup and a demo mode
 
 ## Proposed, awaiting the owner's approval
 

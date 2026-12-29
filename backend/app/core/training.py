@@ -2,6 +2,7 @@
 import logging
 from threading import Lock, Thread
 
+from db.records import record_activity
 from ml.base import ModelSpec
 from ml.training.train import train
 
@@ -33,7 +34,9 @@ def _run(spec: ModelSpec, algorithm: str):
     global _job
     try:
         version = train(spec, algorithm, make_live=False)
+        record_activity("trained", "admin", spec.name, version)
         _job = {"model": spec.name, "status": "done", "version": version}
     except Exception:
         logger.exception("Training the %s model failed", spec.name)
         _job = {"model": spec.name, "status": "failed", "version": None}
+        record_activity("training_failed", "admin", spec.name)

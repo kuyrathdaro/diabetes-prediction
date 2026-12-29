@@ -1,19 +1,23 @@
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import OperationalError
 from app.api.v1 import admin, health, predict
 from app.core.config import ALLOWED_ORIGINS
 from ml.inference.loader import ready_version
 from ml.registry import MODELS
+from ml.setup import prepare_storage
 
 logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Loads the models before the first visitor arrives."""
+    """Updates the database, and loads the models before the first visitor arrives."""
+    prepare_storage()
     for name in MODELS:
         if ready_version(name) is None:
             logger.warning("The %s model isn't ready. Train it with: python -m ml.train %s", name, name)
@@ -27,6 +31,13 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type", "Authorization"],
 )
+
+
+@app.exception_handler(OperationalError)
+def database_unreachable(request: Request, error: OperationalError):
+    logger.error("The database can't be reached: %s", error)
+    return JSONResponse(status_code=503, content={"detail": "The database can't be reached. Try again soon."})
+
 
 app.include_router(predict.router)
 app.include_router(admin.router)

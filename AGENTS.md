@@ -7,16 +7,20 @@ Shared instructions for every AI coding agent. `CLAUDE.md` and `GEMINI.md` impor
 A web app that estimates diabetes risk in two ways: `lab` (Pima study, eight health values) and `survey` (CDC BRFSS 2015, nine questions without a blood test). It is educational, not a medical device.
 
 - `backend/`: Python 3.14
-  - `app/`: FastAPI web API only. Routes in `app/api/v1/predict.py`: `POST /predict-diabetes` (lab) and `POST /predict-diabetes/survey`. `GET /models` lists what visitors can use. `GET /health` says which versions are loaded. Admin routes in `app/api/v1/admin.py`, with login in `app/core/auth.py` and background training in `app/core/training.py`. `app/core/visibility.py` turns models on or off for visitors, saved in `models/settings.json`. Request schemas in `app/schemas/`
+  - `app/`: FastAPI web API only. Routes in `app/api/v1/predict.py`: `POST /predict-diabetes` (lab) and `POST /predict-diabetes/survey`. `GET /models` lists what visitors can use. `GET /health` says which versions are loaded. Admin routes in `app/api/v1/admin.py`, with login in `app/core/auth.py` and background training in `app/core/training.py`. Request schemas in `app/schemas/`
+  - `db/`: Postgres, used by both `app/` and `ml/`, and imports neither
+    - `engine.py`: the connection, from `DATABASE_URL`. `tables.py`: all tables. `migrations/`: Alembic
+    - `settings.py`: which version is live and what visitors see. `records.py`: activity and estimates per day
   - `ml/`: scikit-learn models. Must not import from `app/`
+    - `setup.py`: updates the tables, imports versions from disk and trains what is missing. `demo.py`: made-up datasets
     - `lab.py`, `survey.py`: what is specific to each model, as a `ModelSpec`
     - `boosting.py`: gradient boosting, the alternative to each model's logistic regression
     - `registry.py`: the list of models
     - `training/`: trains and evaluates any model
     - `inference/`: `loader.py` keeps the live versions in memory, `predict.py` makes the estimate, `explain.py` says what moved it (weights for logistic regression, exact Shapley values for anything else)
     - `train.py`, `evaluate.py`: only the commands
-    - `artifacts.py`: saves versions in `models/<name>/versions/<version>/`; `models/<name>/live.json` names the one that makes predictions
-  - `tests/api/`, `tests/ml/`: tests, on made-up data from `tests/conftest.py`
+    - `artifacts.py`: saves versions in `models/<name>/versions/<version>/`; the database lists them and names the live one
+  - `tests/api/`, `tests/db/`, `tests/ml/`: tests, on made-up data from `ml/demo.py`
 - `frontend/`: Nuxt 4, Nuxt UI 4, Pinia and TypeScript, Node 24 LTS
   - `app/utils/models.ts`: both models, with their fields, labels, limits, wording and validation
   - `app/components/`: model picker, form, result, factor chart and history card
@@ -28,12 +32,15 @@ A web app that estimates diabetes risk in two ways: `lab` (Pima study, eight hea
 
 The datasets and trained models are git-ignored. Download both datasets first, as described in `README.md`.
 
-Backend, from `backend/`:
+Everything at once: `docker compose up --build`, with a `.env` made from `.env.example`. `DEMO=1` uses made-up data.
+
+Backend, from `backend/`, with `DATABASE_URL` pointing at a Postgres database:
 
 ```bash
 python3.14 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python -m ml.train             # once, and after scikit-learn upgrades or changes in ml/
+python -m ml.setup             # creates the tables, trains what was never trained
+python -m ml.train             # after scikit-learn upgrades or changes in ml/
 python -m ml.evaluate          # accuracy of each model, saves nothing
 uvicorn app.main:app --reload  # http://localhost:8000
 ```
@@ -55,7 +62,7 @@ Set `NUXT_PUBLIC_API_BASE` to point the frontend at another backend, and `ALLOWE
 cd backend && python -m pytest
 ```
 
-The tests need no datasets or trained models. They check that the code works, not how good the models are: use `python -m ml.evaluate` for that. There are no frontend tests: build it and check the page at desktop and phone widths.
+The tests need `DATABASE_URL`, but no datasets or trained models. They use a schema of their own and remove it, so any Postgres will do. They check that the code works, not how good the models are: use `python -m ml.evaluate` for that. There are no frontend tests: build it and check the page at desktop and phone widths.
 
 Check dependencies for known vulnerabilities:
 
@@ -71,7 +78,10 @@ cd backend && pipx run pip-audit -r requirements.txt
 - Never make training or switching models public. Every `/admin` route except login needs `require_admin`, and `tests/api/test_admin.py` checks it.
 - Training from the admin page never goes live by itself, except the first version. `python -m ml.train` does.
 - `python -m ml.train` uses logistic regression unless told otherwise, even when the live version uses another algorithm.
-- Admin sessions live in memory, so the API runs with one worker.
+- Never store health values, or anything else about visitors, on the server. The privacy page promises it, and `tests/db/test_storage.py` checks it.
+- After changing `db/tables.py`, add a migration: `alembic revision --autogenerate -m "what changed"`. A test checks that they match.
+- Estimates must keep working when the database is down: they use the last known settings, and skip the count.
+- Failed logins and the running training are kept in memory, so the API runs with one worker.
 - Get the live model through `ml.inference.loader`, never from disk on each request.
 - Predictions use one core (`ml/inference/predict.py`), because training runs in the same process and would otherwise block them.
 - `training/` and `inference/` must not import from each other.

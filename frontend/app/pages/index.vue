@@ -2,7 +2,7 @@
 const store = useDiabetesStore()
 const panel = useTemplateRef<HTMLElement>('panel')
 
-onMounted(store.loadVisible)
+onMounted(store.loadModels)
 
 // On phones the result sits below the form, so bring it into view.
 async function showResult() {
@@ -22,6 +22,8 @@ async function showResult() {
       Enter your health values to see an estimate and what drives it.
       This is a learning project, not a medical diagnosis.
     </p>
+
+    <DemoNotice v-if="store.demo" class="mt-6" />
 
     <ModelPicker v-if="store.visible.length > 1" v-model="store.modelId" :visible="store.visible" class="mt-8" />
 

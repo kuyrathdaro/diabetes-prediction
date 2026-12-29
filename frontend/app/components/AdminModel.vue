@@ -78,12 +78,15 @@ async function confirm() {
       />
     </div>
 
-    <ul v-if="model.versions.length" class="mt-4 space-y-3">
+    <EstimateChart :days="model.daily_estimates" class="mt-6" />
+
+    <ul v-if="model.versions.length" class="mt-6 space-y-3">
       <AdminVersion
         v-for="version in model.versions"
         :key="version.version"
         :version="version"
         :live="live"
+        :estimates="model.estimates_by_version[version.version] ?? 0"
         :disabled="admin.busy"
         @make-live="chosen = version"
       />

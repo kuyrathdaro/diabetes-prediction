@@ -20,7 +20,7 @@ const date = computed(() => new Date(props.entry.date).toLocaleString('en-US', {
           {{ entry.prediction ? model.higherLabel : model.lowerLabel }}<template v-if="entry.probability !== undefined">: {{ formatPercent(entry.probability) }}</template>
         </p>
         <p class="text-sm text-muted">
-          {{ model.name }} · {{ date }}
+          {{ model.name }} · {{ date }}<template v-if="entry.demo"> · Demo, made-up data</template>
         </p>
       </div>
       <UButton

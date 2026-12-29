@@ -7,6 +7,10 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- Postgres, for model versions, admin settings, admin sign-ins, activity and estimates per day. It stores no health values. `DATABASE_URL` is now required. Existing model versions are imported at the first start
+- `docker compose up --build` starts everything, and trains the models the first time. It needs a `.env` file, see `.env.example`
+- Demo mode (`DEMO=1`), to try the app on made-up data
+- The admin page shows recent activity and estimates per day, and a restart no longer signs the admin out
 - `GET /health`, and a Docker health check that uses it
 - Each estimate says which model version made it (`model_version`)
 - Admin page at `/admin` to train models, compare versions and switch between them. Set `ADMIN_PASSWORD` to turn it on

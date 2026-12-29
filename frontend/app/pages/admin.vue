@@ -34,8 +34,11 @@ onBeforeUnmount(admin.stopPolling)
       </template>
     </UAlert>
 
+    <DemoNotice v-if="admin.state?.demo" class="mt-6" />
+
     <div v-if="admin.state" class="mt-10 space-y-12">
       <AdminModel v-for="model in admin.state.models" :key="model.name" :model="model" :job="admin.state.job" />
+      <AdminActivity :entries="admin.state.activity" />
     </div>
     <p v-else-if="!admin.error" class="mt-8 text-muted">
       Loading…
