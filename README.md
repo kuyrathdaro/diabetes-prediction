@@ -36,7 +36,7 @@ This project features a FastAPI backend for machine learning inference and a Nux
 ### Prerequisites
 
 - Node.js (v18+ recommended)
-- Python 3.8+
+- Python 3.14
 - Docker (optional, for containerized deployment)
 
 ---

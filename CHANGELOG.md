@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [Unreleased]
+
+### Added
+- AGENTS.md, CLAUDE.md, GEMINI.md and PLAN.md
+
+### Changed
+- Backend moved to Python 3.14 with current stable, pinned dependencies. Retrain any existing model: files saved by an older scikit-learn may not load correctly
+
+---
+
 ## [1.1.0] - 2025-06-20
 
 ### Added
