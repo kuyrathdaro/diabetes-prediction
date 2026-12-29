@@ -23,6 +23,8 @@ All notable changes to this project will be documented in this file.
 - Dark mode, an example button, and deleting single history entries
 
 ### Changed
+- The lab model counts a risk of 35% or more as higher, instead of 50%. It finds 72.8% of people with diabetes instead of 57.5%. Of the people it flags, 63.6% have diabetes instead of 72.5%, and accuracy goes from 77.5% to 75.8%. Train the lab model again to use it
+- The lab API's message says "Higher estimated risk" or "Lower estimated risk", no longer that the person is or is not diabetic
 - Models are loaded once and kept in memory instead of read from disk for every prediction
 - Model code is split into `ml/training/` and `ml/inference/`. The commands stay the same
 - Model code moved from `app/` to `ml/`. Train with `python -m ml.train` instead of `python -m app.train`, and retrain once because each training is now saved as a version in `models/<name>/versions/`

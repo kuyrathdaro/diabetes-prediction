@@ -66,7 +66,7 @@ def list_visible_models():
 def predict_from_lab_results(data: LabInput = Body(...)):
     """Estimates risk from lab results (Pima model)."""
     result = estimate(LAB, data.model_dump(by_alias=True))
-    message = "The person is diabetic" if result["prediction"] == 1 else "The person is not diabetic"
+    message = "Higher estimated risk" if result["prediction"] == 1 else "Lower estimated risk"
     return api_response(message=message, data={"input": data.model_dump(), **result})
 
 
