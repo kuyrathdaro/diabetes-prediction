@@ -20,6 +20,21 @@ export interface ModelVersion {
   scikit_learn: string
 }
 
+export interface DailyCount {
+  /** UTC date, such as 2026-12-29. */
+  day: string
+  count: number
+}
+
+export interface Activity {
+  id: number
+  at: string
+  action: 'signed_in' | 'trained' | 'training_failed' | 'made_live' | 'shown' | 'hidden'
+  source: 'admin' | 'command'
+  model: ModelId | null
+  version: string | null
+}
+
 export interface AdminModel {
   name: ModelId
   dataset: string
@@ -31,6 +46,10 @@ export interface AdminModel {
   live: string | null
   /** Newest first. */
   versions: ModelVersion[]
+  /** The last 30 days, oldest first. */
+  daily_estimates: DailyCount[]
+  /** All estimates each version made. Versions without any are missing. */
+  estimates_by_version: Record<string, number>
 }
 
 export interface TrainingJob {
@@ -41,5 +60,8 @@ export interface TrainingJob {
 
 export interface AdminState {
   models: AdminModel[]
+  /** Newest first. */
+  activity: Activity[]
   job: TrainingJob | null
+  demo: boolean
 }

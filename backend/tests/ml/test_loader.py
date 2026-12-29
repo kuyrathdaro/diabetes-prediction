@@ -30,7 +30,7 @@ def test_a_model_is_read_once_even_with_many_requests_at_once(reads):
 
 def test_switching_versions_loads_the_new_one(reads):
     before, trained = loader.live_model("lab")
-    after = artifacts.save("lab", trained, {})
+    after = artifacts.save("lab", trained, {key: artifacts.list_versions("lab")[0][key] for key in artifacts.DETAILS})
     try:
         artifacts.set_live("lab", after)
         assert loader.live_model("lab")[0] == after

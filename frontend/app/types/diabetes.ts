@@ -17,6 +17,8 @@ export interface PredictionResult {
   factors: Factor[]
   /** Which trained version made the estimate. */
   model_version: string
+  /** Made by a model trained on made-up data. */
+  demo: boolean
 }
 
 export interface PredictionResponse {
@@ -32,6 +34,7 @@ export interface HistoryEntry {
   model?: ModelId
   /** Which trained version made the estimate. Missing on older entries. */
   model_version?: string
+  demo?: boolean
   /** Missing on entries saved by release 1.1.0 and earlier. */
   probability?: number
   /** The answers, stored next to the fields above. */

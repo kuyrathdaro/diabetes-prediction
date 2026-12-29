@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { describeError, listVisibleModels, predictDiabetes } from '~/services/diabetes'
+import { describeError, loadOptions, predictDiabetes } from '~/services/diabetes'
 import { addHistory, clearHistory, deleteHistory, listHistory } from '~/services/history'
 import type { HealthValues, HistoryEntry, ModelId, PredictionResult } from '~/types/diabetes'
 
@@ -19,6 +19,8 @@ export const useDiabetesStore = defineStore('diabetes', () => {
   const modelId = ref<ModelId>('lab')
   /** The models on offer. Both, until the server says otherwise. */
   const visible = ref<ModelId[]>(modelList.map(model => model.id))
+  /** Whether the server runs on made-up data. */
+  const demo = ref(false)
   // Each model keeps its own answers and result when the user switches.
   const sessions = ref<Record<ModelId, Session>>({ lab: newSession(), survey: newSession() })
   const historyError = ref<string | null>(null)
@@ -27,9 +29,11 @@ export const useDiabetesStore = defineStore('diabetes', () => {
   const model = computed(() => models[modelId.value])
   const session = computed(() => sessions.value[modelId.value])
 
-  async function loadVisible() {
+  async function loadModels() {
     try {
-      const names = await listVisibleModels()
+      const options = await loadOptions()
+      demo.value = options.demo
+      const names = options.visible
       if (!names.length) return
       visible.value = names
       if (!names.includes(modelId.value)) modelId.value = names[0]!
@@ -64,6 +68,7 @@ export const useDiabetesStore = defineStore('diabetes', () => {
       ...input,
       model: id,
       model_version: result.model_version,
+      ...(result.demo && { demo: true }),
       prediction: result.prediction === 1,
       probability: result.probability,
       date: new Date().toISOString(),
@@ -93,5 +98,5 @@ export const useDiabetesStore = defineStore('diabetes', () => {
   const removeEntry = (id: number) => changeHistory(() => deleteHistory(id), 'That entry couldn\'t be deleted.')
   const removeAll = () => changeHistory(clearHistory, 'Your history couldn\'t be cleared.')
 
-  return { modelId, visible, loadVisible, model, session, sessions, historyError, history, predict, fill, loadHistory, removeEntry, removeAll }
+  return { modelId, visible, demo, loadModels, model, session, sessions, historyError, history, predict, fill, loadHistory, removeEntry, removeAll }
 })

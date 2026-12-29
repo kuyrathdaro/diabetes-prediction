@@ -22,4 +22,12 @@ htmlcov/
 *.pid
 .cache/
 .mypy_cache/
-pytest_cache/
+.pytest_cache/
+
+# Mounted when the container runs, never built into the image
+data/*
+models/*
+
+.venv/
+venv/
+notebooks/

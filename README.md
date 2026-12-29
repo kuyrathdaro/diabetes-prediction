@@ -27,7 +27,7 @@ This project features a FastAPI backend for machine learning inference and a Nux
 ## Tech Stack
 
 - **Frontend:** Nuxt 4, Nuxt UI, Pinia, IndexedDB (via idb), TypeScript
-- **Backend:** FastAPI, Python, scikit-learn (or similar ML library)
+- **Backend:** FastAPI, Python, scikit-learn, PostgreSQL (SQLAlchemy, Alembic)
 - **Other:** Docker support, modern best practices
 
 ---
@@ -38,7 +38,28 @@ This project features a FastAPI backend for machine learning inference and a Nux
 
 - Node.js 24 LTS (22.22.3 or newer also works)
 - Python 3.14
-- Docker (optional, for containerized deployment)
+- PostgreSQL 16 or newer
+
+Or only Docker, which brings all of these with it.
+
+---
+
+## Quick Start with Docker
+
+1. Copy `.env.example` to `.env`, and choose a `POSTGRES_PASSWORD` and an `ADMIN_PASSWORD` (12 characters or more).
+2. Save the datasets as described below. To try the app without them, set `DEMO=1` in `.env` instead: it then uses made-up data, and says so on every estimate.
+3. Start everything:
+    ```bash
+    docker compose up --build
+    ```
+4. Open `http://localhost:3000` for the app, and `http://localhost:3000/admin` for the admin page.
+
+The first start creates the database and trains the models. Demo mode keeps its models and records apart from the real ones, so you can switch between them.
+
+- **Port 5432 is taken:** set `POSTGRES_PORT` in `.env` to another number.
+- **Run the tests:** `docker compose exec backend python -m pytest`
+- **Stop:** `docker compose down`. Your data is kept. Adding `-v` deletes the database: the app then rebuilds the list of versions from `backend/models/`, but the activity and counts are gone, and you should check on the admin page which version is live.
+- **Changing `POSTGRES_PASSWORD` later** has no effect on a database that already exists.
 
 ---
 
@@ -61,22 +82,32 @@ The app has two models, each with its own dataset. Save the files in `backend/da
     pip install -r requirements.txt
     ```
 
-2. **Train the models (first-time setup, and after scikit-learn updates):**
+2. **Point it at Postgres.** Create an empty database, then set its address in the same terminal:
     ```bash
-    python -m ml.train
+    export DATABASE_URL=postgresql://user:password@localhost:5432/diabetes      # Mac, Linux
+    $env:DATABASE_URL="postgresql://user:password@localhost:5432/diabetes"      # Windows PowerShell
     ```
 
-    This trains every model whose dataset is present and saves it as a new version in `models/`, with a `metadata.json` that records the date, dataset and accuracy. The new version goes live right away. Add `--algorithm boosting` to use gradient boosting instead of logistic regression. To train only one, add `lab` or `survey`.
+3. **Create the tables and train the models:**
+    ```bash
+    python -m ml.setup
+    ```
 
-3. **Run FastAPI server:**
+    This trains each model that was never trained and whose dataset is present, and adds versions that an earlier release saved. It is safe to run again. Set `DEMO=1` first to use made-up data.
+
+    To train again, for example after a scikit-learn update, run `python -m ml.train`. The new version goes live right away. Add `--algorithm boosting` to use gradient boosting instead of logistic regression. To train only one, add `lab` or `survey`.
+
+4. **Run FastAPI server:**
     ```bash
     uvicorn app.main:app --reload
     ```
 
-4. **API will be available at:**
+5. **API will be available at:**
    `http://localhost:8000`
 
 ### Settings
+
+`DATABASE_URL` is the address of the Postgres database, and is required. The backend updates the tables when it starts.
 
 `ALLOWED_ORIGINS` lists the sites that may call the API from a browser, separated by commas. It defaults to `http://localhost:3000`. Set it to your frontend's address when you deploy:
 
@@ -84,7 +115,7 @@ The app has two models, each with its own dataset. Save the files in `backend/da
 ALLOWED_ORIGINS=https://example.com uvicorn app.main:app
 ```
 
-`GET /health` says whether the server is running, and which model versions are loaded. Hosting services can use it as a health check.
+`GET /health` says whether the server is running, whether the database answers, and which model versions are loaded. Hosting services can use it as a health check.
 
 `ADMIN_PASSWORD` turns on the admin page. Without it, the page can't be used.
 
@@ -92,7 +123,7 @@ ALLOWED_ORIGINS=https://example.com uvicorn app.main:app
 
 ## Admin Page
 
-Open `/admin` on the frontend to train a new version of a model, compare its accuracy with the live one, and choose which version visitors use. You can also pick the algorithm, and turn either way of estimating on or off for visitors.
+Open `/admin` on the frontend to train a new version of a model, compare its accuracy with the live one, and choose which version visitors use. You can also pick the algorithm, and turn either way of estimating on or off for visitors, and see recent activity and how many estimates were made each day.
 
 1. Choose a password of 12 characters or more, and start the backend with it. Don't save it in the code.
     - **Docker:** put `ADMIN_PASSWORD=your-password` in a `.env` file next to `docker-compose.yml`
@@ -100,9 +131,9 @@ Open `/admin` on the frontend to train a new version of a model, compare its acc
 2. Open `http://localhost:3000/admin` and sign in.
 
 - A version trained here waits until you make it live. The first version of a model goes live by itself.
-- Five wrong passwords block the login for 15 minutes. You are signed out after 8 hours, or when the backend restarts.
+- Five wrong passwords block the login for 15 minutes. You are signed out after 8 hours, or when you change the password.
 - When you deploy, use HTTPS so the password can't be read on the way, and run the backend with one worker.
-- Old versions are kept until you delete their folder in `backend/models/<name>/versions/`.
+- Old versions are kept until you delete their folder in `backend/models/<name>/versions/`. Never delete the live one.
 
 ---
 
@@ -149,11 +180,13 @@ Accuracy alone is misleading for the survey: always answering "no" would score 8
 
 ---
 
-## Docker (Optional)
+## What Is Stored Where
 
-- You can use the provided Dockerfiles to build and run both frontend and backend containers.
-- Train the models once with `docker compose run --rm backend python -m ml.train`.
-- Make sure to check `.dockerignore` files for optimized builds.
+| What | Where |
+|---|---|
+| Model versions and their accuracy, which one is live, what visitors see, admin sign-ins, activity, estimates per day | Postgres |
+| The trained models themselves | `backend/models/` |
+| Visitors' health values and history | Only in their own browser, never on the server |
 
 ---
 
@@ -173,13 +206,14 @@ Accuracy alone is misleading for the survey: always answering "no" would score 8
 diabetes-prediction/
 ├── backend/
 │   ├── app/            # Web API: routes, request checks, settings
+│   ├── db/             # Postgres: tables, migrations and queries
 │   ├── ml/             # Models: one file each
 │   │   ├── training/   # Trains and evaluates them
 │   │   └── inference/  # Loads the live version, predicts and explains
 │   ├── data/           # Datasets (not in git)
 │   ├── models/         # Trained models and their training records (not in git)
 │   ├── notebooks/      # Early exploration
-│   └── tests/          # api/ and ml/
+│   └── tests/          # api/, db/ and ml/
 └── frontend/           # Nuxt 4 app: components, pages, stores
 ```
 

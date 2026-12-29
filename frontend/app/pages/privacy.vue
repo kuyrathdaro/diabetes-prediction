@@ -19,6 +19,7 @@ useHead({ title: 'Privacy' })
     <h2 class="mt-6 mb-2 text-xl font-semibold text-highlighted">How We Use Your Data</h2>
     <p class="mb-4 text-default">
       Your values are sent to our server to make the estimate. The server doesn't save them.
+      It only counts how many estimates are made each day.
       Each estimate and its values are also saved in your own browser, so you can see them on the History page.
     </p>
 

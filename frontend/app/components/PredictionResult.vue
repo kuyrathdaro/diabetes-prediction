@@ -23,7 +23,7 @@ const skipped = computed(() => fieldsOf(props.model).filter(field => field.optio
         {{ percent }}
       </p>
       <p class="mt-2 text-sm text-muted">
-        {{ model.meaning(percent) }}
+        {{ result.demo ? 'Demo only: this comes from made-up data and says nothing about you.' : model.meaning(percent) }}
       </p>
     </div>
 

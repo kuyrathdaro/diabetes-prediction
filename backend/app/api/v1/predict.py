@@ -3,12 +3,16 @@ from contextlib import contextmanager
 
 from fastapi import APIRouter, Body, Depends, HTTPException
 
-from app.core.visibility import visible_models
 from app.schemas.lab import LabInput
 from app.schemas.survey import SurveyInput
 from app.utils.response import api_response
+from db.records import count_estimate
+from db.settings import read_settings
+from ml import config
+from ml.base import ModelSpec
 from ml.lab import LAB
 from ml.inference.predict import predict
+from ml.registry import MODELS
 from ml.survey import SURVEY
 
 logger = logging.getLogger(__name__)
@@ -28,6 +32,22 @@ def safe_errors():
         raise HTTPException(status_code=500, detail="The prediction failed.")
 
 
+def visible_models() -> list[str]:
+    settings = read_settings()
+    return [name for name in MODELS if name in settings and settings[name].visible]
+
+
+def estimate(spec: ModelSpec, values: dict) -> dict:
+    with safe_errors():
+        result = predict(spec, values)
+    try:
+        count_estimate(spec.name, result["model_version"])
+    except Exception:
+        # The count is only for the admin. The visitor still gets the estimate.
+        logger.exception("Counting the estimate failed")
+    return {**result, "demo": config.DEMO}
+
+
 def require_visible(name: str):
     """Refuses requests for a model that the admin has turned off."""
     def check():
@@ -39,14 +59,13 @@ def require_visible(name: str):
 @router.get("/models")
 def list_visible_models():
     """The models visitors can use."""
-    return api_response(message="Success", data={"models": visible_models()})
+    return api_response(message="Success", data={"models": visible_models(), "demo": config.DEMO})
 
 
 @router.post("/predict-diabetes", dependencies=[require_visible(LAB.name)])
 def predict_from_lab_results(data: LabInput = Body(...)):
     """Estimates risk from lab results (Pima model)."""
-    with safe_errors():
-        result = predict(LAB, data.model_dump(by_alias=True))
+    result = estimate(LAB, data.model_dump(by_alias=True))
     message = "The person is diabetic" if result["prediction"] == 1 else "The person is not diabetic"
     return api_response(message=message, data={"input": data.model_dump(), **result})
 
@@ -54,7 +73,6 @@ def predict_from_lab_results(data: LabInput = Body(...)):
 @router.post("/predict-diabetes/survey", dependencies=[require_visible(SURVEY.name)])
 def predict_from_survey(data: SurveyInput = Body(...)):
     """Estimates risk from survey answers, without a blood test (CDC model)."""
-    with safe_errors():
-        result = predict(SURVEY, data.model_dump())
+    result = estimate(SURVEY, data.model_dump())
     message = "Above the survey average" if result["prediction"] == 1 else "Below the survey average"
     return api_response(message=message, data={"input": data.model_dump(), **result})

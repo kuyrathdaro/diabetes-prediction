@@ -1,10 +1,14 @@
 import time
+from datetime import datetime, timezone
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select, update
 
 from app.core import auth, config as app_config, training
 from app.main import app
+from db.engine import engine
+from db.tables import admin_sessions
 from ml import artifacts, config
 from tests.people import LAB_PATIENT, SURVEY_PERSON
 
@@ -16,7 +20,6 @@ client = TestClient(app)
 def admin_enabled(monkeypatch):
     monkeypatch.setattr(app_config, "ADMIN_PASSWORD", PASSWORD)
     monkeypatch.setattr(training, "_job", None)
-    auth._sessions.clear()
     auth._failures.clear()
 
 
@@ -79,9 +82,48 @@ def test_sessions_end(admin):
 
 
 def test_sessions_expire(admin):
-    for token in auth._sessions:
-        auth._sessions[token] = time.monotonic() - 1
+    with engine().begin() as connection:
+        connection.execute(update(admin_sessions).values(expires_at=datetime.now(timezone.utc)))
     assert client.get("/admin/models", headers=admin).status_code == 401
+
+
+def test_sessions_survive_a_restart(admin):
+    engine().dispose()
+    with TestClient(app) as restarted:
+        assert restarted.get("/admin/models", headers=admin).status_code == 200
+
+
+def test_changing_the_password_ends_every_session(admin, monkeypatch):
+    monkeypatch.setattr(app_config, "ADMIN_PASSWORD", "another long password")
+    assert client.get("/admin/models", headers=admin).status_code == 401
+
+
+def test_the_session_token_itself_is_not_stored(admin):
+    token = admin["Authorization"].removeprefix("Bearer ")
+    with engine().connect() as connection:
+        assert token not in connection.execute(select(admin_sessions.c.token_hash)).scalars().all()
+
+
+def test_activity_lists_what_the_admin_did(admin):
+    live = state(admin)[0]["lab"]["live"]
+    client.post("/admin/models/lab/live", json={"version": live}, headers=admin)
+    client.post("/admin/models/survey/visible", json={"visible": False}, headers=admin)
+    client.post("/admin/models/survey/visible", json={"visible": True}, headers=admin)
+    activity = client.get("/admin/models", headers=admin).json()["data"]["activity"]
+    assert [(entry["action"], entry["model"], entry["version"]) for entry in activity[:4]] == [
+        ("shown", "survey", None), ("hidden", "survey", None), ("made_live", "lab", live), ("signed_in", None, None),
+    ]
+
+
+def test_estimates_are_counted_per_version(admin):
+    before = state(admin)[0]["lab"]
+    for _ in range(3):
+        client.post("/predict-diabetes", json=LAB_PATIENT)
+    client.post("/predict-diabetes", json={**LAB_PATIENT, "age": 5})
+    after = state(admin)[0]["lab"]
+    assert len(after["daily_estimates"]) == 30
+    assert after["daily_estimates"][-1]["count"] == before["daily_estimates"][-1]["count"] + 3
+    assert after["estimates_by_version"][after["live"]] == before["estimates_by_version"].get(after["live"], 0) + 3
 
 
 @pytest.mark.parametrize("algorithm", ["logistic", "boosting"])

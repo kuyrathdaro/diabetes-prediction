@@ -14,7 +14,7 @@ _loaded: dict[str, tuple[str, artifacts.TrainedModel]] = {}
 def live_model(name: str) -> tuple[str, artifacts.TrainedModel]:
     """The live version and its model. Raises FileNotFoundError when there is none.
 
-    Only the small live.json is read each time. That way a switch is noticed at once,
+    Only the version is looked up in the database each time. That way a switch is noticed at once,
     also when it was made outside the API with `python -m ml.train`.
     """
     version = artifacts.live_version(name)

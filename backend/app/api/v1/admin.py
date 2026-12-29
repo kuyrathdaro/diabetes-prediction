@@ -2,10 +2,11 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from app.core import auth
 from app.core.training import AlreadyTraining, current_job, start_training
-from app.core.visibility import LastVisibleModel, set_visible, visible_models
 from app.schemas.admin import LiveInput, LoginInput, TrainInput, VisibleInput
 from app.utils.response import api_response
-from ml import artifacts
+from db.records import daily_totals, recent_activity, record_activity, totals_by_version
+from db.settings import LastVisibleModel, read_settings, set_visible
+from ml import artifacts, config
 from ml.base import ModelSpec
 from ml.data import dataset_path
 from ml.registry import MODELS
@@ -21,7 +22,9 @@ def find_model(name: str) -> ModelSpec:
 
 @router.post("/login", dependencies=[Depends(auth.require_enabled)])
 def login(data: LoginInput, request: Request):
-    return api_response(message="Signed in", data={"token": auth.login(data.password, request)})
+    token = auth.login(data.password, request)
+    record_activity("signed_in", "admin")
+    return api_response(message="Signed in", data={"token": token})
 
 
 @router.post("/logout")
@@ -32,8 +35,8 @@ def logout(token: str = Depends(auth.require_admin)):
 
 @router.get("/models", dependencies=[Depends(auth.require_admin)])
 def list_models():
-    """Every model with its saved versions, and the running or last training."""
-    visible = visible_models()
+    """Every model with its saved versions and use, recent activity, and the running or last training."""
+    settings = read_settings()
     return api_response(message="Success", data={
         "models": [
             {
@@ -41,13 +44,17 @@ def list_models():
                 "dataset": spec.dataset,
                 "dataset_ready": dataset_path(spec).exists(),
                 "algorithms": list(spec.algorithms),
-                "visible": spec.name in visible,
-                "live": artifacts.live_version(spec.name),
+                "visible": settings[spec.name].visible,
+                "live": settings[spec.name].live_version,
                 "versions": artifacts.list_versions(spec.name),
+                "daily_estimates": daily_totals(spec.name),
+                "estimates_by_version": totals_by_version(spec.name),
             }
             for spec in MODELS.values()
         ],
+        "activity": recent_activity(),
         "job": current_job(),
+        "demo": config.DEMO,
     })
 
 
@@ -72,6 +79,7 @@ def make_live(data: LiveInput, spec: ModelSpec = Depends(find_model)):
         artifacts.set_live(spec.name, data.version)
     except KeyError:
         raise HTTPException(status_code=404, detail="Unknown version.")
+    record_activity("made_live", "admin", spec.name, data.version)
     return api_response(message="Version is live")
 
 
@@ -82,4 +90,5 @@ def change_visibility(data: VisibleInput, spec: ModelSpec = Depends(find_model))
         set_visible(spec.name, data.visible)
     except LastVisibleModel:
         raise HTTPException(status_code=409, detail="At least one option must stay on.")
+    record_activity("shown" if data.visible else "hidden", "admin", spec.name)
     return api_response(message="Saved")
