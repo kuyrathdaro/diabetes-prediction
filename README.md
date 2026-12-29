@@ -12,6 +12,8 @@ This project features a FastAPI backend for machine learning inference and a Nux
 - **Frontend (Nuxt 4 + Nuxt UI + Pinia)**
   - Two ways to estimate: with lab results, or with nine questions and no blood test
   - Shows the estimated risk as a percentage, and what raised or lowered it
+  - "What if" sliders, to see how the estimate reacts to another BMI or glucose
+  - BMI calculator, from height and weight in metric or US units
   - History of predictions stored locally in IndexedDB (even after reload)
   - Works on phones and desktops, in light and dark mode
   - Delete single history entries or clear them all

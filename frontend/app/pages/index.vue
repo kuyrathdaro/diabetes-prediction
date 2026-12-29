@@ -36,8 +36,8 @@ async function showResult() {
         <PredictionForm :key="store.modelId" :model="store.model" @predicted="showResult" />
       </UCard>
 
-      <div ref="panel" class="scroll-mt-20 lg:sticky lg:top-20" aria-live="polite">
-        <UCard>
+      <div ref="panel" class="scroll-mt-20 space-y-6 lg:sticky lg:top-20">
+        <UCard aria-live="polite">
           <h2 class="sr-only">
             Result
           </h2>
@@ -58,6 +58,7 @@ async function showResult() {
             </p>
           </div>
         </UCard>
+        <WhatIf v-if="store.session.result && store.session.values" :key="store.modelId" :model="store.model" :result="store.session.result" :values="store.session.values" />
       </div>
     </div>
   </div>

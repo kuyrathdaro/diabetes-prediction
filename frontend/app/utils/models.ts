@@ -15,6 +15,8 @@ export interface NumberField extends BaseField {
   min: number
   max: number
   decimals?: boolean
+  /** Offers a "what if" slider over this range. Only for values where a higher one means a higher risk. */
+  whatIf?: { min: number, max: number, step: number }
 }
 
 export interface ChoiceField extends BaseField {
@@ -45,6 +47,9 @@ export interface PredictionModel {
   meaning: (percent: string) => string
   cutoffLabel: (percent: string) => string
 }
+
+// From a healthy weight upwards: a lower estimate must never reward being underweight.
+const bmiWhatIf = { min: 18.5, max: 45, step: 0.5 }
 
 const yesNo = [{ label: 'Yes', value: true }, { label: 'No', value: false }]
 
@@ -84,7 +89,7 @@ export const models: Record<ModelId, PredictionModel> = {
         title: 'Measurements',
         icon: 'i-lucide-ruler',
         fields: [
-          { type: 'number', name: 'bmi', label: 'BMI', unit: 'kg/m²', hint: 'Healthy range: 18.5 to 24.9', min: 10, max: 80, decimals: true },
+          { type: 'number', name: 'bmi', label: 'BMI', unit: 'kg/m²', hint: 'Healthy range: 18.5 to 24.9', min: 10, max: 80, decimals: true, whatIf: bmiWhatIf },
           { type: 'number', name: 'blood_pressure', label: 'Diastolic blood pressure', unit: 'mm Hg', hint: 'The lower number. Normal: below 80', min: 20, max: 200 },
           { type: 'number', name: 'skin_thickness', label: 'Skin fold thickness', unit: 'mm', hint: 'Back of the upper arm', min: 1, max: 100, optional: true },
         ],
@@ -93,7 +98,7 @@ export const models: Record<ModelId, PredictionModel> = {
         title: 'Lab results',
         icon: 'i-lucide-flask-conical',
         fields: [
-          { type: 'number', name: 'glucose', label: 'Glucose', unit: 'mg/dL', hint: '2 hours into a glucose tolerance test. Normal: below 140', min: 40, max: 300 },
+          { type: 'number', name: 'glucose', label: 'Glucose', unit: 'mg/dL', hint: '2 hours into a glucose tolerance test. Normal: below 140', min: 40, max: 300, whatIf: { min: 70, max: 200, step: 1 } },
           { type: 'number', name: 'insulin', label: 'Insulin', unit: 'μU/mL', hint: '2 hours into the same test', min: 1, max: 900, optional: true },
         ],
       },
@@ -126,7 +131,7 @@ export const models: Record<ModelId, PredictionModel> = {
         icon: 'i-lucide-user',
         fields: [
           { type: 'number', name: 'age', label: 'Age', unit: 'years', min: 18, max: 120 },
-          { type: 'number', name: 'bmi', label: 'BMI', unit: 'kg/m²', hint: 'Healthy range: 18.5 to 24.9', min: 12, max: 80, decimals: true },
+          { type: 'number', name: 'bmi', label: 'BMI', unit: 'kg/m²', hint: 'Healthy range: 18.5 to 24.9', min: 12, max: 80, decimals: true, whatIf: bmiWhatIf },
           { type: 'choice', name: 'sex', label: 'Sex', options: [{ label: 'Female', value: 'female' }, { label: 'Male', value: 'male' }] },
         ],
       },
@@ -177,8 +182,10 @@ function fieldSchema(field: HealthField) {
   return z.preprocess(emptyToUndefined, field.optional ? number.optional() : number)
 }
 
-export const schemaOf = (model: PredictionModel) =>
-  z.object(Object.fromEntries(fieldsOf(model).map(field => [field.name, fieldSchema(field)])))
+export const schemaOfFields = (fields: HealthField[]) =>
+  z.object(Object.fromEntries(fields.map(field => [field.name, fieldSchema(field)])))
+
+export const schemaOf = (model: PredictionModel) => schemaOfFields(fieldsOf(model))
 
 export function formatValue(field: HealthField, value: unknown) {
   if (value === undefined || value === null) return 'Not given'

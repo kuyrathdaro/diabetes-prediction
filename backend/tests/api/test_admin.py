@@ -126,6 +126,17 @@ def test_estimates_are_counted_per_version(admin):
     assert after["estimates_by_version"][after["live"]] == before["estimates_by_version"].get(after["live"], 0) + 3
 
 
+@pytest.mark.parametrize("name, path, body", [
+    ("lab", "/predict-diabetes", LAB_PATIENT), ("survey", "/predict-diabetes/survey", SURVEY_PERSON),
+])
+def test_trying_other_values_is_not_counted(admin, name, path, body):
+    before = state(admin)[0][name]["daily_estimates"]
+    tried = client.post(f"{path}?what_if=true", json=body)
+    assert tried.status_code == 200
+    assert state(admin)[0][name]["daily_estimates"] == before
+    assert tried.json()["data"] == client.post(path, json=body).json()["data"]
+
+
 @pytest.mark.parametrize("algorithm", ["logistic", "boosting"])
 def test_training_adds_a_version_that_waits_until_it_is_made_live(admin, algorithm):
     before = state(admin)[0]["lab"]

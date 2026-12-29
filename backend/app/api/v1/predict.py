@@ -37,14 +37,16 @@ def visible_models() -> list[str]:
     return [name for name in MODELS if name in settings and settings[name].visible]
 
 
-def estimate(spec: ModelSpec, values: dict) -> dict:
+def estimate(spec: ModelSpec, values: dict, what_if: bool) -> dict:
+    """`what_if`: the visitor only tries other values, so it doesn't count as an estimate."""
     with safe_errors():
         result = predict(spec, values)
-    try:
-        count_estimate(spec.name, result["model_version"])
-    except Exception:
-        # The count is only for the admin. The visitor still gets the estimate.
-        logger.exception("Counting the estimate failed")
+    if not what_if:
+        try:
+            count_estimate(spec.name, result["model_version"])
+        except Exception:
+            # The count is only for the admin. The visitor still gets the estimate.
+            logger.exception("Counting the estimate failed")
     return {**result, "demo": config.DEMO}
 
 
@@ -63,16 +65,16 @@ def list_visible_models():
 
 
 @router.post("/predict-diabetes", dependencies=[require_visible(LAB.name)])
-def predict_from_lab_results(data: LabInput = Body(...)):
+def predict_from_lab_results(data: LabInput = Body(...), what_if: bool = False):
     """Estimates risk from lab results (Pima model)."""
-    result = estimate(LAB, data.model_dump(by_alias=True))
+    result = estimate(LAB, data.model_dump(by_alias=True), what_if)
     message = "Higher estimated risk" if result["prediction"] == 1 else "Lower estimated risk"
     return api_response(message=message, data={"input": data.model_dump(), **result})
 
 
 @router.post("/predict-diabetes/survey", dependencies=[require_visible(SURVEY.name)])
-def predict_from_survey(data: SurveyInput = Body(...)):
+def predict_from_survey(data: SurveyInput = Body(...), what_if: bool = False):
     """Estimates risk from survey answers, without a blood test (CDC model)."""
-    result = estimate(SURVEY, data.model_dump())
+    result = estimate(SURVEY, data.model_dump(), what_if)
     message = "Above the survey average" if result["prediction"] == 1 else "Below the survey average"
     return api_response(message=message, data={"input": data.model_dump(), **result})

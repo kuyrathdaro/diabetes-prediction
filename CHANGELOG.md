@@ -7,6 +7,8 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- BMI calculator in both forms, from height and weight in metric or US units
+- "What if" sliders below a result, for BMI and glucose. The server doesn't count these, and they aren't saved to the history
 - Browser tests (`npm run e2e`), and a GitHub workflow that runs all tests, the build and the vulnerability checks on every pull request
 - Postgres, for model versions, admin settings, admin sign-ins, activity and estimates per day. It stores no health values. `DATABASE_URL` is now required. Existing model versions are imported at the first start
 - `docker compose up --build` starts everything, and trains the models the first time. It needs a `.env` file, see `.env.example`
