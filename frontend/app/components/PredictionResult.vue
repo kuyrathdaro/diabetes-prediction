@@ -19,7 +19,7 @@ const skipped = computed(() => fieldsOf(props.model).filter(field => field.optio
         />
         {{ higher ? model.higherLabel : model.lowerLabel }}
       </p>
-      <p class="mt-2 text-6xl font-semibold tracking-tight text-highlighted">
+      <p data-testid="percent" class="mt-2 text-6xl font-semibold tracking-tight text-highlighted">
         {{ percent }}
       </p>
       <p class="mt-2 text-sm text-muted">

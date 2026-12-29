@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- Browser tests (`npm run e2e`), and a GitHub workflow that runs all tests, the build and the vulnerability checks on every pull request
 - Postgres, for model versions, admin settings, admin sign-ins, activity and estimates per day. It stores no health values. `DATABASE_URL` is now required. Existing model versions are imported at the first start
 - `docker compose up --build` starts everything, and trains the models the first time. It needs a `.env` file, see `.env.example`
 - Demo mode (`DEMO=1`), to try the app on made-up data
@@ -40,6 +41,9 @@ All notable changes to this project will be documented in this file.
 - The API rejects out-of-range values and no longer returns internal error text
 
 ### Fixed
+- On a low window beside the form, the new percentage stayed hidden above the screen. The page now scrolls to it
+- Screen readers read the answers to choice questions without the question
+- The API answered "server error" instead of "invalid value" to numbers such as `NaN`. Its validation errors no longer repeat what was sent
 - With gradient boosting live, estimates took seconds while a model was training
 - Decimal values such as a BMI of 33.6 could not be submitted
 - A prediction made after reloading the page erased earlier history

@@ -10,8 +10,9 @@
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
-    "typecheck": "nuxt typecheck",
-    "postinstall": "nuxt prepare"
+    "typecheck": "nuxt typecheck && tsc -p e2e",
+    "postinstall": "nuxt prepare",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@iconify-json/lucide": "^1.2.170",
@@ -34,6 +35,8 @@
     }
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
     "typescript": "^6",
     "vue-tsc": "^3.4.5"
   }

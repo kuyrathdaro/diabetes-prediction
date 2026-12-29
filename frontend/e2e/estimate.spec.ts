@@ -1,0 +1,105 @@
+import { estimate, estimateExample, expect, goTo, open, percent, test } from './test'
+
+test('lab form rejects missing and impossible values', async ({ page }) => {
+  await open(page)
+  await estimate(page)
+  await expect(page.getByText(/^Enter a (whole )?number$/)).toHaveCount(6)
+
+  const glucose = page.locator('input[name=glucose]')
+  await glucose.fill('85.5')
+  await estimate(page)
+  await expect(page.getByText('Enter a whole number')).not.toHaveCount(0)
+  await glucose.fill('999')
+  await estimate(page)
+  await expect(page.getByText('Enter a value from 40 to 300')).toBeVisible()
+  await expect(percent(page)).toHaveCount(0)
+})
+
+test('lab example gives an estimate with its reasons', async ({ page }) => {
+  await open(page)
+  await estimateExample(page)
+  await expect(percent(page)).toBeInViewport()
+  await expect(page.getByText('35% cut-off')).toBeVisible()
+  await expect(page.getByText('Estimated without insulin.')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'What moved this estimate' }).getByRole('listitem')).toHaveCount(7)
+  await expect(page.getByText('This is not a diagnosis')).toBeVisible()
+})
+
+test('higher glucose gives a higher estimate', async ({ page }) => {
+  await open(page)
+  await page.getByRole('button', { name: 'Try an example' }).click()
+  const glucose = page.locator('input[name=glucose]')
+  await glucose.fill('80')
+  await estimate(page)
+  await expect(page.getByText('Lower estimated risk')).toBeVisible()
+  await glucose.fill('195')
+  await estimate(page)
+  await expect(page.getByText('Higher estimated risk')).toBeVisible()
+})
+
+test('survey can be answered by hand', async ({ page }) => {
+  await open(page)
+  await page.getByText('Without a blood test').click()
+  await estimate(page)
+  await expect(page.getByText(/^(Enter a (whole )?number|Choose an answer)$/)).toHaveCount(9)
+
+  await page.locator('input[name=age]').fill('30')
+  await page.locator('input[name=bmi]').fill('22.5')
+  await page.getByRole('combobox').click()
+  await page.getByRole('option', { name: 'Very good' }).click()
+  const answers = {
+    'Sex': 'Male',
+    'Physically active': 'Yes',
+    'Difficulty walking': 'No',
+    'High blood pressure': 'No',
+    'High cholesterol': 'No',
+    'Heart disease': 'No',
+  }
+  for (const [question, answer] of Object.entries(answers)) {
+    // The label covers the radio button, so click what a person would.
+    await page.getByRole('radiogroup', { name: question }).getByText(answer, { exact: true }).click()
+  }
+  await estimate(page)
+  await expect(page.getByText('Below-average estimated risk')).toBeVisible()
+})
+
+test('each way of estimating keeps its own answers and result', async ({ page }) => {
+  await open(page)
+  await estimateExample(page)
+  const lab = await percent(page).innerText()
+
+  await page.getByText('Without a blood test').click()
+  await expect(percent(page)).toHaveCount(0)
+  await estimateExample(page)
+  await expect(page.getByText('survey average')).toBeVisible()
+
+  await page.getByText('With lab results').click()
+  await expect(percent(page)).toHaveText(lab)
+  await goTo(page, 'History')
+  await expect(page.getByRole('heading', { name: 'History' })).toBeVisible()
+  await goTo(page, 'Predict')
+  await expect(percent(page)).toHaveText(lab)
+  await expect(page.locator('input[name=glucose]')).toHaveValue('148')
+})
+
+test('demo mode is marked everywhere', async ({ page }) => {
+  await open(page)
+  await expect(page.getByText('Demo mode')).toBeVisible()
+  await estimateExample(page)
+  await expect(page.getByText('says nothing about you')).toBeVisible()
+  await goTo(page, 'History')
+  await expect(page.getByText('Demo, made-up data')).toBeVisible()
+})
+
+test('says so when the server is down', async ({ page }) => {
+  await open(page)
+  await page.route('**/predict-diabetes', route => route.abort())
+  await page.getByRole('button', { name: 'Try an example' }).click()
+  await estimate(page)
+  await expect(page.getByText('can\'t be reached')).toBeVisible()
+})
+
+test('unknown addresses get a helpful page', async ({ page }) => {
+  await page.goto('/nope')
+  await expect(page.getByText('Page not found')).toBeVisible()
+})

@@ -137,6 +137,24 @@ Open `/admin` on the frontend to train a new version of a model, compare its acc
 
 ---
 
+## Tests
+
+GitHub runs every check below on each pull request, and once a week to catch newly found vulnerabilities. See `.github/workflows/checks.yml`.
+
+- **Backend tests:** `cd backend && python -m pytest`
+- **Browser tests:** they use the app like a visitor and an admin, on a desktop and a phone screen. They train models and switch versions, so they only run against demo mode.
+    1. Set `DEMO=1` and an `ADMIN_PASSWORD` in `.env`, then run `docker compose up --build`
+    2. In another terminal:
+        ```bash
+        cd frontend
+        npm install
+        npx playwright install chromium                # only the first time
+        ADMIN_PASSWORD=your-password npm run e2e       # Mac, Linux
+        $env:ADMIN_PASSWORD="your-password"; npm run e2e   # Windows PowerShell
+        ```
+
+---
+
 ## Model Accuracy
 
 Check how good the models are on people they have not seen (5-fold cross-validation):

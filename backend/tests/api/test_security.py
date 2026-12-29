@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -62,3 +64,17 @@ def test_errors_hide_internal_details(monkeypatch, error, status, path, body):
     response = client.post(path, json=body)
     assert response.status_code == status
     assert "secret" not in response.text
+
+
+@pytest.mark.parametrize("number", ["NaN", "Infinity", "-Infinity", "1e999"])
+def test_numbers_that_are_not_real_are_rejected(number):
+    body = json.dumps({**LAB_PATIENT, "bmi": "here"}).replace('"here"', number)
+    response = client.post("/predict-diabetes", content=body, headers={"Content-Type": "application/json"})
+    assert response.status_code == 422
+
+
+def test_rejected_values_are_not_repeated():
+    response = client.post("/predict-diabetes", json={**LAB_PATIENT, "bmi": 987.654})
+    error = response.json()["detail"][0]
+    assert error["loc"] == ["body", "bmi"] and error["msg"]
+    assert "987.654" not in response.text
