@@ -1,20 +1,21 @@
 <script setup lang="ts">
 import type { Factor, HealthValues } from '~/types/diabetes'
 
-const props = defineProps<{ factors: Factor[], values: HealthValues }>()
+const props = defineProps<{ model: PredictionModel, factors: Factor[], values: HealthValues }>()
 
 const rows = computed(() => {
   const largest = Math.max(...props.factors.map(factor => Math.abs(factor.impact)), 0.01)
-  return props.factors.map(({ feature, impact }) => {
-    const field = fieldByName[feature]
-    return {
+  const fields = fieldsOf(props.model)
+  return props.factors.flatMap(({ feature, impact }) => {
+    const field = fields.find(field => field.name === feature)
+    return field ? {
       feature,
       label: field.label,
-      value: [props.values[feature], field.unit].filter(part => part !== undefined).join(' '),
+      value: formatValue(field, props.values[feature]),
       raises: impact > 0,
       // Each side of the centre line is half the width.
       width: `${(Math.abs(impact) / largest) * 50}%`,
-    }
+    } : []
   })
 })
 </script>

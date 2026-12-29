@@ -12,7 +12,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # 5. Create required folders if they don't exist (for saved models)
-RUN mkdir -p saved data
+RUN mkdir -p models data
 
 # 6. Expose FastAPI port
 EXPOSE 8000

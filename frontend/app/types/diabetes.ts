@@ -1,18 +1,10 @@
-export type FieldName =
-  | 'pregnancies'
-  | 'glucose'
-  | 'blood_pressure'
-  | 'skin_thickness'
-  | 'insulin'
-  | 'bmi'
-  | 'diabetes_pedigree'
-  | 'age'
+export type ModelId = 'lab' | 'survey'
 
 /** Values sent to the API. Unmeasured values are left out. */
-export type HealthValues = Partial<Record<FieldName, number>>
+export type HealthValues = Record<string, number | string | boolean | undefined>
 
 export interface Factor {
-  feature: FieldName
+  feature: string
   /** Positive raises the estimated risk, negative lowers it. */
   impact: number
 }
@@ -20,6 +12,8 @@ export interface Factor {
 export interface PredictionResult {
   prediction: 0 | 1
   probability: number
+  /** Estimates from here up count as higher risk. */
+  cutoff: number
   factors: Factor[]
 }
 
@@ -28,10 +22,14 @@ export interface PredictionResponse {
   data: PredictionResult
 }
 
-export interface HistoryEntry extends HealthValues {
+export interface HistoryEntry {
   id: number
   date: string
   prediction: boolean
-  /** Missing on entries saved before version 2. */
+  /** Missing on entries saved before the survey model: those are 'lab'. */
+  model?: ModelId
+  /** Missing on entries saved by release 1.1.0 and earlier. */
   probability?: number
+  /** The answers, stored next to the fields above. */
+  [field: string]: unknown
 }

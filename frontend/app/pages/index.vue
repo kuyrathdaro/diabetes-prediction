@@ -21,9 +21,11 @@ async function showResult() {
       This is a learning project, not a medical diagnosis.
     </p>
 
-    <div class="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <ModelPicker v-model="store.modelId" class="mt-8" />
+
+    <div class="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <UCard>
-        <PredictionForm @predicted="showResult" />
+        <PredictionForm :key="store.modelId" :model="store.model" @predicted="showResult" />
       </UCard>
 
       <div ref="panel" class="scroll-mt-20 lg:sticky lg:top-20" aria-live="polite">
@@ -31,9 +33,9 @@ async function showResult() {
           <h2 class="sr-only">
             Result
           </h2>
-          <UAlert v-if="store.error" color="error" variant="soft" icon="i-lucide-circle-x" title="No estimate" :description="store.error" />
-          <template v-else-if="store.result && store.values">
-            <PredictionResult :result="store.result" :values="store.values" />
+          <UAlert v-if="store.session.error" color="error" variant="soft" icon="i-lucide-circle-x" title="No estimate" :description="store.session.error" />
+          <template v-else-if="store.session.result && store.session.values">
+            <PredictionResult :model="store.model" :result="store.session.result" :values="store.session.values" />
             <p v-if="store.historyError" class="mt-4 text-sm text-error">
               {{ store.historyError }}
             </p>
@@ -44,7 +46,7 @@ async function showResult() {
               Your estimate appears here
             </p>
             <p class="max-w-xs text-sm text-muted">
-              No test results to hand? Try the example to see how it works.
+              Fill in the form, or try the example to see how it works.
             </p>
           </div>
         </UCard>

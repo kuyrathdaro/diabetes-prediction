@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { HealthValues, PredictionResult } from '~/types/diabetes'
 
-const props = defineProps<{ result: PredictionResult, values: HealthValues }>()
+const props = defineProps<{ model: PredictionModel, result: PredictionResult, values: HealthValues }>()
 
 const higher = computed(() => props.result.prediction === 1)
 const percent = computed(() => formatPercent(props.result.probability))
-const skipped = computed(() => healthFields.filter(field => field.optional && props.values[field.name] === undefined))
+const cutoff = computed(() => `${props.result.cutoff * 100}%`)
+const skipped = computed(() => fieldsOf(props.model).filter(field => field.optional && props.values[field.name] === undefined))
 </script>
 
 <template>
@@ -16,13 +17,13 @@ const skipped = computed(() => healthFields.filter(field => field.optional && pr
           :name="higher ? 'i-lucide-triangle-alert' : 'i-lucide-circle-check'"
           :class="['size-5', higher ? 'text-warning' : 'text-success']"
         />
-        {{ higher ? 'Higher estimated risk' : 'Lower estimated risk' }}
+        {{ higher ? model.higherLabel : model.lowerLabel }}
       </p>
       <p class="mt-2 text-6xl font-semibold tracking-tight text-highlighted">
         {{ percent }}
       </p>
       <p class="mt-2 text-sm text-muted">
-        In the study data, about {{ percent }} of people with a score like this had diabetes.
+        {{ model.meaning(percent) }}
       </p>
     </div>
 
@@ -32,16 +33,19 @@ const skipped = computed(() => healthFields.filter(field => field.optional && pr
           :class="['h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none', higher ? 'bg-warning' : 'bg-success']"
           :style="{ width: `${result.probability * 100}%` }"
         />
-        <div class="absolute inset-y-[-4px] left-1/2 w-0.5 bg-inverted" />
+        <div class="absolute inset-y-[-4px] w-0.5 bg-inverted" :style="{ left: cutoff }" />
       </div>
-      <div class="mt-2 grid grid-cols-3 text-xs text-muted">
+      <div class="relative mt-2 flex justify-between text-xs text-muted">
         <span>0%</span>
-        <span class="text-center">50% cut-off</span>
-        <span class="text-right">100%</span>
+        <!-- Near the left edge the label starts at the mark, so it can't cover "0%". -->
+        <span :class="['absolute', result.cutoff >= 0.3 && '-translate-x-1/2']" :style="{ left: cutoff }">
+          {{ model.cutoffLabel(formatPercent(result.cutoff)) }}
+        </span>
+        <span>100%</span>
       </div>
     </div>
 
-    <FactorChart :factors="result.factors" :values="values" />
+    <FactorChart :model="model" :factors="result.factors" :values="values" />
 
     <p v-if="skipped.length" class="text-sm text-muted">
       Estimated without {{ skipped.map(field => field.label.toLowerCase()).join(' and ') }}.

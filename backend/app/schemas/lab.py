@@ -1,7 +1,7 @@
 from pydantic import BaseModel, Field, ConfigDict
 
 # Limits match frontend/app/utils/fields.ts.
-class DiabetesInput(BaseModel):
+class LabInput(BaseModel):
     model_config = ConfigDict(coerce_numbers_to_str=True)
 
     Pregnancies: int = Field(..., alias="pregnancies", ge=0, le=20)
