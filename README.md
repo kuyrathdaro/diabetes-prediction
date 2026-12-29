@@ -26,6 +26,96 @@ This project features a FastAPI backend for machine learning inference and a Nux
 
 ---
 
+## How It Works
+
+### The parts
+
+```mermaid
+flowchart TB
+    visitor([Visitor]) --> form
+    admin([Admin]) --> adminpage
+
+    subgraph browser [Browser: Nuxt 4]
+        history[(History<br/>IndexedDB)]
+        form[Form and result]
+        adminpage[Admin page]
+        form --> history
+    end
+
+    subgraph server [Server: FastAPI]
+        api[Predictions<br/>open to everyone]
+        adminapi[Admin<br/>password needed]
+        live[Live models<br/>kept in memory]
+        training[Training<br/>scikit-learn]
+        api --> live
+        adminapi --> training
+    end
+
+    subgraph storage [Storage]
+        files[(Model files)]
+        db[(Postgres<br/>versions, settings, counts)]
+        data[(Datasets<br/>Pima and CDC)]
+    end
+
+    form <-- "health values, estimate" --> api
+    adminpage --> adminapi
+    api -- count --> db
+    adminapi -- settings --> db
+    files --> live
+    training -- new version --> files
+    training -- accuracy --> db
+    data --> training
+```
+
+The server forgets the health values after the estimate. Only the visitor's own browser keeps them.
+
+### From the form to the result
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 300}}}%%
+flowchart TB
+    lab[With lab results<br/>8 health values] --> check
+    survey[Without a blood test<br/>9 answers] --> check
+    check[Check the values] --> algorithm{Algorithm of the<br/>live version}
+
+    algorithm -- default --> logistic[<b>Logistic regression</b><br/>gives each value a weight,<br/>adds them up]
+    algorithm -- alternative --> boosting[<b>Gradient boosting</b><br/>adds up 100 small<br/>decision trees]
+    logistic --> percent
+    boosting --> percent
+    percent[Risk from 0 to 100%] --> rule{Is that high?}
+
+    rule -- "lab: 35% or more<br/>survey: 14% or more" --> higher[Higher risk]
+    rule -- "survey: twice the<br/>average for the age" --> age[High for your age]
+    rule -- otherwise --> lower[Lower risk]
+
+    higher --> result
+    age --> result
+    lower --> result
+    result[Result, with what raised or lowered it<br/><i>an estimate, not a diagnosis</i>]
+```
+
+The model with lab results learned from the Pima dataset, the one without a blood test from the CDC survey. The weights of logistic regression also explain its results. For gradient boosting, Shapley values do: they measure how much each value moved the estimate.
+
+### Training and going live
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 300}}}%%
+flowchart TB
+    data[(Dataset)] --> folds[Split the people into 5 parts]
+    folds --> test[Train on 4 parts, test on the fifth<br/>5 times, so everyone is tested once]
+    test --> scores[Accuracy, overall and by group]
+    data --> final[Train the final model on everyone]
+    scores --> version
+    final --> version[(New version)]
+    version --> compare{Admin compares it<br/>with the live version}
+    compare -- better --> live[Make live for visitors]
+    compare -- not better --> keep[Keep it, but don't use it]
+```
+
+The very first version goes live by itself, and so does every version trained with `python -m ml.train`. The admin can switch back to an older version at any time.
+
+---
+
 ## Tech Stack
 
 - **Frontend:** Nuxt 4, Nuxt UI, Pinia, IndexedDB (via idb), TypeScript

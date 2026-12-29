@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- Diagrams in the README of the parts, the path from the form to the result, and training
 - Accuracy by age and sex, on the admin page and in `python -m ml.evaluate`. Versions trained before this don't have it
 - BMI calculator in both forms, from height and weight in metric or US units
 - "What if" sliders below a result, for BMI and glucose. The server doesn't count these, and they aren't saved to the history
