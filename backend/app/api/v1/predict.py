@@ -1,7 +1,9 @@
 import logging
 from contextlib import contextmanager
 
-from fastapi import APIRouter, HTTPException, Body
+from fastapi import APIRouter, Body, Depends, HTTPException
+
+from app.core.visibility import visible_models
 from app.schemas.lab import LabInput
 from app.schemas.survey import SurveyInput
 from app.utils.response import api_response
@@ -26,7 +28,21 @@ def safe_errors():
         raise HTTPException(status_code=500, detail="The prediction failed.")
 
 
-@router.post("/predict-diabetes")
+def require_visible(name: str):
+    """Refuses requests for a model that the admin has turned off."""
+    def check():
+        if name not in visible_models():
+            raise HTTPException(status_code=403, detail="This option is turned off.")
+    return Depends(check)
+
+
+@router.get("/models")
+def list_visible_models():
+    """The models visitors can use."""
+    return api_response(message="Success", data={"models": visible_models()})
+
+
+@router.post("/predict-diabetes", dependencies=[require_visible(LAB.name)])
 def predict_from_lab_results(data: LabInput = Body(...)):
     """Estimates risk from lab results (Pima model)."""
     with safe_errors():
@@ -35,7 +51,7 @@ def predict_from_lab_results(data: LabInput = Body(...)):
     return api_response(message=message, data={"input": data.model_dump(), **result})
 
 
-@router.post("/predict-diabetes/survey")
+@router.post("/predict-diabetes/survey", dependencies=[require_visible(SURVEY.name)])
 def predict_from_survey(data: SurveyInput = Body(...)):
     """Estimates risk from survey answers, without a blood test (CDC model)."""
     with safe_errors():

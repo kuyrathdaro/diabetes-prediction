@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { describeError, predictDiabetes } from '~/services/diabetes'
+import { describeError, listVisibleModels, predictDiabetes } from '~/services/diabetes'
 import { addHistory, clearHistory, deleteHistory, listHistory } from '~/services/history'
 import type { HealthValues, HistoryEntry, ModelId, PredictionResult } from '~/types/diabetes'
 
@@ -17,6 +17,8 @@ const newSession = (): Session => ({ draft: {}, values: null, result: null, load
 
 export const useDiabetesStore = defineStore('diabetes', () => {
   const modelId = ref<ModelId>('lab')
+  /** The models on offer. Both, until the server says otherwise. */
+  const visible = ref<ModelId[]>(modelList.map(model => model.id))
   // Each model keeps its own answers and result when the user switches.
   const sessions = ref<Record<ModelId, Session>>({ lab: newSession(), survey: newSession() })
   const historyError = ref<string | null>(null)
@@ -24,6 +26,19 @@ export const useDiabetesStore = defineStore('diabetes', () => {
 
   const model = computed(() => models[modelId.value])
   const session = computed(() => sessions.value[modelId.value])
+
+  async function loadVisible() {
+    try {
+      const names = await listVisibleModels()
+      if (!names.length) return
+      visible.value = names
+      if (!names.includes(modelId.value)) modelId.value = names[0]!
+    }
+    catch (cause) {
+      // Keep showing both. The server still refuses a model that is off.
+      console.error('Loading the options failed:', cause)
+    }
+  }
 
   async function predict(id: ModelId, input: HealthValues) {
     const target = sessions.value[id]
@@ -77,5 +92,5 @@ export const useDiabetesStore = defineStore('diabetes', () => {
   const removeEntry = (id: number) => changeHistory(() => deleteHistory(id), 'That entry couldn\'t be deleted.')
   const removeAll = () => changeHistory(clearHistory, 'Your history couldn\'t be cleared.')
 
-  return { modelId, model, session, sessions, historyError, history, predict, fill, loadHistory, removeEntry, removeAll }
+  return { modelId, visible, loadVisible, model, session, sessions, historyError, history, predict, fill, loadHistory, removeEntry, removeAll }
 })

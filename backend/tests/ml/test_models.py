@@ -24,19 +24,21 @@ def test_unmeasured_values_are_scored_as_zero():
 
 
 @pytest.mark.parametrize("spec", MODELS.values(), ids=MODELS)
-def test_evaluation_finds_the_pattern_in_the_data(spec):
-    metrics = cross_validate(spec, *load_dataset(spec))
+@pytest.mark.parametrize("algorithm", ["logistic", "boosting"])
+def test_evaluation_finds_the_pattern_in_the_data(spec, algorithm):
+    metrics = cross_validate(spec, *load_dataset(spec), algorithm)
     assert set(metrics) == {"recall", "precision", "accuracy", "roc_auc"}
     assert 0.7 < metrics["roc_auc"] < 1
 
 
 @pytest.mark.parametrize("spec", MODELS.values(), ids=MODELS)
 def test_training_records_how_the_model_was_made(spec):
-    metadata = artifacts.list_versions(spec.name)[0]
+    metadata = artifacts.list_versions(spec.name)[-1]
     X, y = load_dataset(spec)
+    assert metadata["algorithm"] == "logistic"
     assert metadata["rows"] == len(y)
     assert len(metadata["dataset_sha256"]) == 64
-    assert metadata["metrics"] == cross_validate(spec, X, y)
+    assert metadata["metrics"] == cross_validate(spec, X, y, "logistic")
     assert metadata["cutoff"] == artifacts.load(spec.name).cutoff
 
 
@@ -48,7 +50,7 @@ def test_a_failed_save_leaves_nothing_behind(monkeypatch):
 
     monkeypatch.setattr(artifacts.joblib, "dump", fail)
     with pytest.raises(OSError):
-        artifacts.save("lab", artifacts.TrainedModel(None, 0.5, None), {})
+        artifacts.save("lab", artifacts.TrainedModel(None, 0.5), {})
     assert artifacts.list_versions("lab") == before
 
 

@@ -58,6 +58,6 @@ def trained_models(tmp_path_factory):
     make_lab_data(rng).to_csv(folder / LAB.dataset, index=False)
     make_survey_data(rng).to_csv(folder / SURVEY.dataset, index=False)
     for spec in (LAB, SURVEY):
-        train(spec)
+        train(spec, spec.default_algorithm)
     yield
     patch.undo()

@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from app.core import auth, config as app_config, training
 from app.main import app
 from ml import artifacts, config
-from tests.people import LAB_PATIENT
+from tests.people import LAB_PATIENT, SURVEY_PERSON
 
 PASSWORD = "correct horse battery"
 client = TestClient(app)
@@ -42,7 +42,8 @@ def wait_for_training(admin):
 
 ROUTES = [
     ("GET", "/admin/models", None),
-    ("POST", "/admin/models/lab/train", None),
+    ("POST", "/admin/models/lab/train", {"algorithm": "logistic"}),
+    ("POST", "/admin/models/lab/visible", {"visible": False}),
     ("POST", "/admin/models/lab/live", {"version": "x"}),
     ("POST", "/admin/logout", None),
 ]
@@ -83,13 +84,15 @@ def test_sessions_expire(admin):
     assert client.get("/admin/models", headers=admin).status_code == 401
 
 
-def test_training_adds_a_version_that_waits_until_it_is_made_live(admin):
+@pytest.mark.parametrize("algorithm", ["logistic", "boosting"])
+def test_training_adds_a_version_that_waits_until_it_is_made_live(admin, algorithm):
     before = state(admin)[0]["lab"]
-    assert client.post("/admin/models/lab/train", headers=admin).status_code == 202
+    assert client.post("/admin/models/lab/train", json={"algorithm": algorithm}, headers=admin).status_code == 202
     job = wait_for_training(admin)
     assert job["status"] == "done"
 
     after = state(admin)[0]["lab"]
+    assert after["versions"][0]["algorithm"] == algorithm
     assert after["live"] == before["live"] != job["version"]
     assert [version["version"] for version in after["versions"]] == [job["version"], *(v["version"] for v in before["versions"])]
 
@@ -97,12 +100,14 @@ def test_training_adds_a_version_that_waits_until_it_is_made_live(admin):
         response = client.post("/admin/models/lab/live", json={"version": version}, headers=admin)
         assert response.status_code == 200
         assert state(admin)[0]["lab"]["live"] == version
-        assert client.post("/predict-diabetes", json=LAB_PATIENT).status_code == 200
+        response = client.post("/predict-diabetes", json=LAB_PATIENT)
+        assert response.status_code == 200
+        assert {factor["feature"] for factor in response.json()["data"]["factors"]} == set(LAB_PATIENT)
 
 
 def test_only_one_training_runs_at_a_time(admin, monkeypatch):
     monkeypatch.setattr(training, "_job", {"model": "survey", "status": "running", "version": None})
-    assert client.post("/admin/models/lab/train", headers=admin).status_code == 409
+    assert client.post("/admin/models/lab/train", json={"algorithm": "logistic"}, headers=admin).status_code == 409
 
 
 def test_failed_training_hides_details_and_keeps_the_live_model(admin, monkeypatch):
@@ -111,7 +116,7 @@ def test_failed_training_hides_details_and_keeps_the_live_model(admin, monkeypat
 
     monkeypatch.setattr(training, "train", fail)
     live = artifacts.live_version("lab")
-    client.post("/admin/models/lab/train", headers=admin)
+    client.post("/admin/models/lab/train", json={"algorithm": "logistic"}, headers=admin)
     assert wait_for_training(admin) == {"model": "lab", "status": "failed", "version": None}
     assert artifacts.live_version("lab") == live
 
@@ -119,9 +124,35 @@ def test_failed_training_hides_details_and_keeps_the_live_model(admin, monkeypat
 def test_missing_dataset_is_reported(admin, monkeypatch, tmp_path):
     monkeypatch.setattr(config, "DATA_DIR", tmp_path)
     assert state(admin)[0]["lab"]["dataset_ready"] is False
-    assert client.post("/admin/models/lab/train", headers=admin).status_code == 409
+    assert client.post("/admin/models/lab/train", json={"algorithm": "logistic"}, headers=admin).status_code == 409
 
 
 @pytest.mark.parametrize("name, version, status", [("lab", "../../survey", 404), ("lab", "nope", 404), ("nope", "x", 404)])
 def test_unknown_models_and_versions_are_rejected(admin, name, version, status):
     assert client.post(f"/admin/models/{name}/live", json={"version": version}, headers=admin).status_code == status
+
+
+def test_unknown_algorithms_are_rejected(admin):
+    assert client.post("/admin/models/lab/train", json={"algorithm": "magic"}, headers=admin).status_code == 422
+    assert state(admin)[1] is None
+
+
+def test_turning_a_model_off_hides_and_refuses_it(admin):
+    def set_visible(name, visible):
+        return client.post(f"/admin/models/{name}/visible", json={"visible": visible}, headers=admin).status_code
+
+    def visible():
+        return client.get("/models").json()["data"]["models"]
+
+    assert visible() == ["lab", "survey"]
+    try:
+        assert set_visible("lab", False) == 200
+        assert visible() == ["survey"]
+        assert state(admin)[0]["lab"]["visible"] is False
+        assert client.post("/predict-diabetes", json=LAB_PATIENT).status_code == 403
+        assert client.post("/predict-diabetes/survey", json=SURVEY_PERSON).status_code == 200
+        assert set_visible("survey", False) == 409
+        assert visible() == ["survey"]
+    finally:
+        assert set_visible("lab", True) == 200
+    assert client.post("/predict-diabetes", json=LAB_PATIENT).status_code == 200

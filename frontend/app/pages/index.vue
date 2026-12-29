@@ -2,6 +2,8 @@
 const store = useDiabetesStore()
 const panel = useTemplateRef<HTMLElement>('panel')
 
+onMounted(store.loadVisible)
+
 // On phones the result sits below the form, so bring it into view.
 async function showResult() {
   await nextTick()
@@ -21,7 +23,7 @@ async function showResult() {
       This is a learning project, not a medical diagnosis.
     </p>
 
-    <ModelPicker v-model="store.modelId" class="mt-8" />
+    <ModelPicker v-if="store.visible.length > 1" v-model="store.modelId" :visible="store.visible" class="mt-8" />
 
     <div class="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <UCard>

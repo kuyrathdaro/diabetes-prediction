@@ -1,5 +1,7 @@
 import type { ModelId } from '~/types/diabetes'
 
+export type Algorithm = 'logistic' | 'boosting'
+
 export interface Metrics {
   recall: number
   precision: number
@@ -9,6 +11,7 @@ export interface Metrics {
 
 export interface ModelVersion {
   version: string
+  algorithm: Algorithm
   trained_at: string
   rows: number
   cutoff: number
@@ -21,6 +24,10 @@ export interface AdminModel {
   name: ModelId
   dataset: string
   dataset_ready: boolean
+  /** The first is the default. */
+  algorithms: Algorithm[]
+  /** Whether visitors can use it. */
+  visible: boolean
   live: string | null
   /** Newest first. */
   versions: ModelVersion[]

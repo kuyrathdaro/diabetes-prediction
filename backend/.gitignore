@@ -58,6 +58,7 @@ dmypy.json
 
 # Model files
 models/*/
+models/settings.json
 *.pkl
 *.joblib
 *.pt

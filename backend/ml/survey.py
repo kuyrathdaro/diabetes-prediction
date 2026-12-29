@@ -9,6 +9,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import OneHotEncoder, SplineTransformer
 
 from ml.base import ModelSpec
+from ml.boosting import build_boosting
 
 COLUMNS = {
     "Age": "age",
@@ -25,7 +26,7 @@ COLUMNS = {
 BMI_KNOTS = np.array([[18], [22], [25], [30], [35], [40], [50]])
 
 
-def build():
+def build_logistic():
     encoder = ColumnTransformer(
         [
             ("bmi", SplineTransformer(degree=1, knots=BMI_KNOTS, extrapolation="constant", include_bias=False), ["BMI"]),
@@ -51,7 +52,7 @@ SURVEY = ModelSpec(
     dataset="cdc_diabetes.csv",
     target="Diabetes_binary",
     columns=COLUMNS,
-    build=build,
+    algorithms={"logistic": build_logistic, "boosting": build_boosting},
     encode=encode,
     # Only 14% of the survey has diabetes, so a 50% cut-off would miss most cases.
     # Estimates above the survey average count as higher risk.

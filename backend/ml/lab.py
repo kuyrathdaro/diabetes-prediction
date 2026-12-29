@@ -4,6 +4,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from ml.base import ModelSpec
+from ml.boosting import build_boosting
 
 COLUMNS = {
     "Pregnancies": "pregnancies",
@@ -17,7 +18,7 @@ COLUMNS = {
 }
 
 
-def build():
+def build_logistic():
     return make_pipeline(StandardScaler(), LogisticRegression())
 
 
@@ -31,7 +32,7 @@ LAB = ModelSpec(
     dataset="diabetes.csv",
     target="Outcome",
     columns=COLUMNS,
-    build=build,
+    algorithms={"logistic": build_logistic, "boosting": build_boosting},
     encode=encode,
     choose_cutoff=lambda targets: 0.5,
 )

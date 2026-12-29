@@ -15,9 +15,14 @@ class ModelSpec:
     target: str
     columns: dict[str, str]
     """Dataset column -> field name in the API."""
-    build: Callable[[], Pipeline]
-    """Returns an untrained pipeline that ends in a logistic regression."""
+    algorithms: dict[str, Callable[[], Pipeline]]
+    """Name -> function that returns an untrained pipeline. The first is the default.
+    "logistic" must end in a logistic regression, because its weights explain the estimates."""
     encode: Callable[[dict[str, Any]], dict[str, float]]
     """Turns API values into one row of dataset columns."""
     choose_cutoff: Callable[[pd.Series], float]
     """Picks the probability from which risk counts as higher, given the training targets."""
+
+    @property
+    def default_algorithm(self) -> str:
+        return next(iter(self.algorithms))

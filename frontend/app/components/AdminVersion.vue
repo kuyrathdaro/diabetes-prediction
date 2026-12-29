@@ -20,7 +20,7 @@ const sameData = computed(() => props.version.dataset_sha256 === props.live?.dat
           </UBadge>
         </p>
         <p class="mt-1 text-sm text-muted">
-          Trained on {{ version.rows.toLocaleString('en-US') }} people<template v-if="live && !isLive">, {{ sameData ? 'same dataset as live' : 'different dataset from live' }}</template>
+          {{ algorithms[version.algorithm] }}, trained on {{ version.rows.toLocaleString('en-US') }} people<template v-if="live && !isLive">, {{ sameData ? 'same dataset as live' : 'different dataset from live' }}</template>
         </p>
       </div>
       <UButton v-if="!isLive" color="neutral" variant="outline" class="shrink-0" :disabled="disabled" @click="$emit('makeLive')">

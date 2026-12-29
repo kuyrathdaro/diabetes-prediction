@@ -5,6 +5,9 @@ const props = defineProps<{ model: AdminModel, job: TrainingJob | null }>()
 
 const admin = useAdminStore()
 
+const algorithm = ref(props.model.algorithms[0]!)
+const algorithmItems = computed(() => props.model.algorithms.map(value => ({ value, label: algorithms[value] })))
+
 const live = computed(() => props.model.versions.find(version => version.version === props.model.live))
 const job = computed(() => (props.job?.model === props.model.name ? props.job : null))
 
@@ -32,11 +35,23 @@ async function confirm() {
           {{ model.dataset_ready ? `Dataset: ${model.dataset}` : `Copy ${model.dataset} to the server's data folder to train.` }}
         </p>
       </div>
+      <USwitch
+        :model-value="model.visible"
+        label="Shown to visitors"
+        :disabled="admin.busy"
+        @update:model-value="admin.setVisible(model.name, $event)"
+      />
+    </div>
+
+    <div class="mt-4 flex flex-wrap items-end gap-3">
+      <UFormField label="Algorithm" :name="`algorithm-${model.name}`">
+        <USelect v-model="algorithm" :items="algorithmItems" class="w-52" />
+      </UFormField>
       <UButton
         icon="i-lucide-play"
         :loading="job?.status === 'running'"
         :disabled="!model.dataset_ready || admin.training || admin.busy"
-        @click="admin.train(model.name)"
+        @click="admin.train(model.name, algorithm)"
       >
         {{ job?.status === 'running' ? 'Training…' : 'Train new version' }}
       </UButton>
@@ -84,6 +99,9 @@ async function confirm() {
       :ui="{ footer: 'justify-end' }"
     >
       <template v-if="chosen" #body>
+        <p class="mb-4 text-sm text-default">
+          {{ algorithms[chosen.algorithm] }}
+        </p>
         <MetricList :metrics="chosen.metrics" :compare-with="live?.metrics" />
       </template>
       <template #footer>

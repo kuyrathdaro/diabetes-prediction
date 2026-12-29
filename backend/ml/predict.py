@@ -2,6 +2,7 @@ import pandas as pd
 
 from ml import artifacts
 from ml.base import ModelSpec
+from ml.explain import column_impacts
 
 
 def predict(spec: ModelSpec, values: dict) -> dict:
@@ -21,22 +22,10 @@ def predict(spec: ModelSpec, values: dict) -> dict:
 
 
 def explain(spec: ModelSpec, trained: artifacts.TrainedModel, row: pd.DataFrame, values: dict) -> list[dict]:
-    """How far each given value moves the score from the dataset average.
-
-    Positive impacts raise the estimated risk. Strongest first.
-    """
-    encoder, model = trained.pipeline[:-1], trained.pipeline[-1]
-    effects = model.coef_[0] * (encoder.transform(row)[0] - trained.average)
-
-    # One value can span several encoded columns, so add their effects together.
-    # Names look like "Glucose", "remainder__HighBP", "groups__Age_7.0" or "bmi__BMI_sp_2".
-    impacts = dict.fromkeys(spec.columns, 0.0)
-    for name, effect in zip(encoder.get_feature_names_out(), effects):
-        impacts[name.split("__")[-1].split("_")[0]] += float(effect)
-
+    """The impact of each given value, strongest first."""
     factors = [
         {"feature": spec.columns[column], "impact": round(impact, 4)}
-        for column, impact in impacts.items()
+        for column, impact in column_impacts(trained, row).items()
         if values[spec.columns[column]] is not None
     ]
     return sorted(factors, key=lambda factor: abs(factor["impact"]), reverse=True)
