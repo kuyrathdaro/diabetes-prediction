@@ -1,6 +1,4 @@
-"""Trains and saves the models. Run from backend/: python -m ml.train [lab|survey]"""
-from datetime import datetime, timezone
-
+"""Trains the models and makes them live. Run from backend/: python -m ml.train [lab|survey]"""
 import sklearn
 
 from ml import artifacts
@@ -10,7 +8,8 @@ from ml.data import dataset_fingerprint, load_dataset
 from ml.evaluate import cross_validate, describe
 
 
-def train(spec: ModelSpec):
+def train(spec: ModelSpec, make_live: bool = True) -> str:
+    """Trains and saves a new version, and returns its id. The first version always goes live."""
     X, y = load_dataset(spec)
     metrics = cross_validate(spec, X, y)
 
@@ -21,9 +20,8 @@ def train(spec: ModelSpec):
         cutoff=spec.choose_cutoff(y),
         average=pipeline[:-1].transform(X).mean(axis=0),
     )
-    artifacts.save(spec.name, trained, {
+    version = artifacts.save(spec.name, trained, {
         "model": spec.name,
-        "trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "dataset": spec.dataset,
         "dataset_sha256": dataset_fingerprint(spec),
         "rows": len(y),
@@ -31,9 +29,13 @@ def train(spec: ModelSpec):
         "metrics": metrics,
         "scikit_learn": sklearn.__version__,
     })
-    print(f"{spec.name}: trained on {len(y):,} people, saved to {artifacts.model_dir(spec.name)}")
+    if make_live or artifacts.live_version(spec.name) is None:
+        artifacts.set_live(spec.name, version)
+
+    print(f"{spec.name}: trained version {version} on {len(y):,} people")
     print(describe(metrics, y))
+    return version
 
 
 if __name__ == "__main__":
-    run_for_models(train, "Train the prediction models.")
+    run_for_models(train, "Train the prediction models and make them live.")

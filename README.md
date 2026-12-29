@@ -15,6 +15,7 @@ This project features a FastAPI backend for machine learning inference and a Nux
   - History of predictions stored locally in IndexedDB (even after reload)
   - Works on phones and desktops, in light and dark mode
   - Delete single history entries or clear them all
+  - Password-protected admin page to train, compare and switch model versions
 
 - **Backend (FastAPI)**
   - REST API for diabetes prediction
@@ -65,7 +66,7 @@ The app has two models, each with its own dataset. Save the files in `backend/da
     python -m ml.train
     ```
 
-    This trains every model whose dataset is present and saves it to `models/`, with a `metadata.json` that records the date, dataset and accuracy. To train only one, add `lab` or `survey`.
+    This trains every model whose dataset is present and saves it as a new version in `models/`, with a `metadata.json` that records the date, dataset and accuracy. The new version goes live right away. To train only one, add `lab` or `survey`.
 
 3. **Run FastAPI server:**
     ```bash
@@ -82,6 +83,24 @@ The app has two models, each with its own dataset. Save the files in `backend/da
 ```bash
 ALLOWED_ORIGINS=https://example.com uvicorn app.main:app
 ```
+
+`ADMIN_PASSWORD` turns on the admin page. Without it, the page can't be used.
+
+---
+
+## Admin Page
+
+Open `/admin` on the frontend to train a new version of a model, compare its accuracy with the live one, and choose which version visitors use.
+
+1. Choose a password of 12 characters or more, and start the backend with it. Don't save it in the code.
+    - **Docker:** put `ADMIN_PASSWORD=your-password` in a `.env` file next to `docker-compose.yml`
+    - **Without Docker:** set `ADMIN_PASSWORD` in your terminal before you start `uvicorn`
+2. Open `http://localhost:3000/admin` and sign in.
+
+- A version trained here waits until you make it live. The first version of a model goes live by itself.
+- Five wrong passwords block the login for 15 minutes. You are signed out after 8 hours, or when the backend restarts.
+- When you deploy, use HTTPS so the password can't be read on the way, and run the backend with one worker.
+- Old versions are kept until you delete their folder in `backend/models/<name>/versions/`.
 
 ---
 

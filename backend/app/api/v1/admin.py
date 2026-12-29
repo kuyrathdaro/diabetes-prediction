@@ -1,0 +1,69 @@
+from fastapi import APIRouter, Depends, HTTPException, Request
+
+from app.core import auth
+from app.core.training import AlreadyTraining, current_job, start_training
+from app.schemas.admin import LiveInput, LoginInput
+from app.utils.response import api_response
+from ml import artifacts
+from ml.base import ModelSpec
+from ml.data import dataset_path
+from ml.registry import MODELS
+
+router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+def find_model(name: str) -> ModelSpec:
+    if name not in MODELS:
+        raise HTTPException(status_code=404, detail="Unknown model.")
+    return MODELS[name]
+
+
+@router.post("/login", dependencies=[Depends(auth.require_enabled)])
+def login(data: LoginInput, request: Request):
+    return api_response(message="Signed in", data={"token": auth.login(data.password, request)})
+
+
+@router.post("/logout")
+def logout(token: str = Depends(auth.require_admin)):
+    auth.logout(token)
+    return api_response(message="Signed out")
+
+
+@router.get("/models", dependencies=[Depends(auth.require_admin)])
+def list_models():
+    """Every model with its saved versions, and the running or last training."""
+    return api_response(message="Success", data={
+        "models": [
+            {
+                "name": spec.name,
+                "dataset": spec.dataset,
+                "dataset_ready": dataset_path(spec).exists(),
+                "live": artifacts.live_version(spec.name),
+                "versions": artifacts.list_versions(spec.name),
+            }
+            for spec in MODELS.values()
+        ],
+        "job": current_job(),
+    })
+
+
+@router.post("/models/{name}/train", dependencies=[Depends(auth.require_admin)])
+def train(spec: ModelSpec = Depends(find_model)):
+    """Starts training a new version. It does not go live unless it is the first."""
+    if not dataset_path(spec).exists():
+        raise HTTPException(status_code=409, detail="The dataset is missing on the server.")
+    try:
+        start_training(spec)
+    except AlreadyTraining:
+        raise HTTPException(status_code=409, detail="Another training is still running.")
+    return api_response(message="Training started", status_code=202)
+
+
+@router.post("/models/{name}/live", dependencies=[Depends(auth.require_admin)])
+def make_live(data: LiveInput, spec: ModelSpec = Depends(find_model)):
+    """Switches predictions to another saved version."""
+    try:
+        artifacts.set_live(spec.name, data.version)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Unknown version.")
+    return api_response(message="Version is live")

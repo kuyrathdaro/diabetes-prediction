@@ -1,0 +1,99 @@
+<script setup lang="ts">
+import type { AdminModel, ModelVersion, TrainingJob } from '~/types/admin'
+
+const props = defineProps<{ model: AdminModel, job: TrainingJob | null }>()
+
+const admin = useAdminStore()
+
+const live = computed(() => props.model.versions.find(version => version.version === props.model.live))
+const job = computed(() => (props.job?.model === props.model.name ? props.job : null))
+
+// The version waiting for confirmation.
+const chosen = ref<ModelVersion | null>(null)
+const confirming = computed({
+  get: () => chosen.value !== null,
+  set: (open) => { if (!open) chosen.value = null },
+})
+
+async function confirm() {
+  if (chosen.value) await admin.makeLive(props.model.name, chosen.value.version)
+  chosen.value = null
+}
+</script>
+
+<template>
+  <section :aria-labelledby="`model-${model.name}`">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 :id="`model-${model.name}`" class="text-xl font-semibold text-highlighted">
+          {{ models[model.name].name }}
+        </h2>
+        <p class="mt-1 text-sm text-muted">
+          {{ model.dataset_ready ? `Dataset: ${model.dataset}` : `Copy ${model.dataset} to the server's data folder to train.` }}
+        </p>
+      </div>
+      <UButton
+        icon="i-lucide-play"
+        :loading="job?.status === 'running'"
+        :disabled="!model.dataset_ready || admin.training || admin.busy"
+        @click="admin.train(model.name)"
+      >
+        {{ job?.status === 'running' ? 'Training…' : 'Train new version' }}
+      </UButton>
+    </div>
+
+    <div aria-live="polite">
+      <UAlert
+        v-if="job?.status === 'done'"
+        class="mt-4"
+        color="primary"
+        variant="soft"
+        icon="i-lucide-circle-check"
+        title="Training finished"
+        :description="job.version === model.live ? 'The new version is live.' : 'The new version is saved. Compare it below, then make it live if it is better.'"
+      />
+      <UAlert
+        v-else-if="job?.status === 'failed'"
+        class="mt-4"
+        color="error"
+        variant="soft"
+        icon="i-lucide-circle-x"
+        title="Training failed"
+        description="The live version hasn't changed. The server log has the details."
+      />
+    </div>
+
+    <ul v-if="model.versions.length" class="mt-4 space-y-3">
+      <AdminVersion
+        v-for="version in model.versions"
+        :key="version.version"
+        :version="version"
+        :live="live"
+        :disabled="admin.busy"
+        @make-live="chosen = version"
+      />
+    </ul>
+    <p v-else class="mt-4 rounded-lg border border-default p-6 text-center text-muted">
+      Not trained yet. The first version goes live by itself.
+    </p>
+
+    <UModal
+      v-model:open="confirming"
+      title="Make this version live?"
+      description="Visitors get predictions from it right away. You can switch back at any time."
+      :ui="{ footer: 'justify-end' }"
+    >
+      <template v-if="chosen" #body>
+        <MetricList :metrics="chosen.metrics" :compare-with="live?.metrics" />
+      </template>
+      <template #footer>
+        <UButton color="neutral" variant="ghost" @click="confirming = false">
+          Cancel
+        </UButton>
+        <UButton :loading="admin.busy" @click="confirm">
+          Make live
+        </UButton>
+      </template>
+    </UModal>
+  </section>
+</template>

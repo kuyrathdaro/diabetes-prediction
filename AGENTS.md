@@ -7,17 +7,18 @@ Shared instructions for every AI coding agent. `CLAUDE.md` and `GEMINI.md` impor
 A web app that estimates diabetes risk in two ways: `lab` (Pima study, eight health values) and `survey` (CDC BRFSS 2015, nine questions without a blood test). It is educational, not a medical device.
 
 - `backend/`: Python 3.14
-  - `app/`: FastAPI web API only. Routes in `app/api/v1/predict.py`: `POST /predict-diabetes` (lab) and `POST /predict-diabetes/survey`. Request schemas in `app/schemas/`
+  - `app/`: FastAPI web API only. Routes in `app/api/v1/predict.py`: `POST /predict-diabetes` (lab) and `POST /predict-diabetes/survey`. Admin routes in `app/api/v1/admin.py`, with login in `app/core/auth.py` and background training in `app/core/training.py`. Request schemas in `app/schemas/`
   - `ml/`: scikit-learn models. Must not import from `app/`
     - `lab.py`, `survey.py`: what is specific to each model, as a `ModelSpec`
     - `registry.py`: the list of models
     - `train.py`, `evaluate.py`, `predict.py`: shared by all models
-    - `artifacts.py`: saves and loads `models/<name>/model.joblib` and `metadata.json`
+    - `artifacts.py`: saves versions in `models/<name>/versions/<version>/`; `models/<name>/live.json` names the one that makes predictions
   - `tests/api/`, `tests/ml/`: tests, on made-up data from `tests/conftest.py`
 - `frontend/`: Nuxt 4, Nuxt UI 4, Pinia and TypeScript, Node 24 LTS
   - `app/utils/models.ts`: both models, with their fields, labels, limits, wording and validation
   - `app/components/`: model picker, form, result, factor chart and history card
   - `app/stores/diabetes.ts`: prediction and history state
+  - `app/pages/admin.vue`, `app/stores/admin.ts`: admin page, rendered in the browser only
   - `app/services/`: API call and IndexedDB storage
 
 ## Run
@@ -64,7 +65,9 @@ cd backend && pipx run pip-audit -r requirements.txt
 
 - Keep field names and value limits in step between the schemas, `models.ts` and the `COLUMNS` in `ml/`.
 - To add a model: write its `ModelSpec` in `ml/`, add it to `registry.py`, then add a schema, a route and an entry in `models.ts`.
-- Training is a command, deliberately not an API route.
+- Never make training or switching models public. Every `/admin` route except login needs `require_admin`, and `tests/api/test_admin.py` checks it.
+- Training from the admin page never goes live by itself, except the first version. `python -m ml.train` does.
+- Admin sessions live in memory, so the API runs with one worker.
 - When a model changes, report its recall and precision before and after, not only its accuracy.
 - The survey model's cut-off is the survey average (14%), because a 50% cut-off would miss most cases. Its target includes prediabetes.
 - Never return exception text from the API. Log it instead.
