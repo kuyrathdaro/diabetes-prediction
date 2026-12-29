@@ -5,7 +5,7 @@ import pytest
 from ml import artifacts
 from ml.data import load_dataset
 from ml.decision import MIN_CASES, average_for_age, averages_by_age, counts_as_higher
-from ml.training.evaluate import count_by_group, cross_validate
+from ml.training.evaluate import count_by_group, cross_validate, fit
 from ml.lab import LAB
 from ml.inference import loader
 from ml.inference.loader import live_model
@@ -39,18 +39,18 @@ def test_evaluation_finds_the_pattern_in_the_data(spec, algorithm):
 @pytest.mark.parametrize("spec", MODELS.values(), ids=MODELS)
 def test_training_records_how_the_model_was_made(spec):
     metadata = artifacts.list_versions(spec.name)[-1]
-    X, y = load_dataset(spec)
+    X, y, weights = load_dataset(spec)
     assert metadata["algorithm"] == "logistic"
     assert metadata["rows"] == len(y)
     assert len(metadata["dataset_sha256"]) == 64
-    assert (metadata["metrics"], metadata["groups"]) == cross_validate(spec, X, y, "logistic")
+    assert (metadata["metrics"], metadata["groups"]) == cross_validate(spec, X, y, weights, "logistic")
     assert metadata["cutoff"] == live_model(spec.name)[1].cutoff
 
 
 @pytest.mark.parametrize("spec", MODELS.values(), ids=MODELS)
 def test_every_person_is_counted_in_one_group(spec):
-    X, y = load_dataset(spec)
-    metrics, groups = cross_validate(spec, X, y, "logistic")
+    X, y, weights = load_dataset(spec)
+    metrics, groups = cross_validate(spec, X, y, weights, "logistic")
     for by in spec.groups:
         total = {
             count: sum(group[count] for group in groups if group["by"] == by)
@@ -86,7 +86,7 @@ def test_a_failed_save_leaves_nothing_behind(monkeypatch):
 def test_ages_with_few_cases_have_no_average():
     X = pd.DataFrame({"Age": [1] * 100 + [2] * 100})
     y = pd.Series([1] * (MIN_CASES - 1) + [0] * (101 - MIN_CASES) + [1] * 20 + [0] * 80)
-    averages = averages_by_age(SURVEY, X, y)
+    averages = averages_by_age(SURVEY, X, y, None)
     assert averages == {2.0: 0.2}
     ages = pd.DataFrame({"Age": [1, 2, 2, 2]})
     higher = counts_as_higher(np.array([0.1, 0.1, 0.39, 0.41]), 0.5, average_for_age(SURVEY, ages, averages), 2)
@@ -105,5 +105,19 @@ def test_versions_from_before_the_age_comparison_still_work(monkeypatch):
 
 
 def test_survey_cutoff_is_the_average():
-    _, y = load_dataset(SURVEY)
-    assert live_model("survey")[1].cutoff == pytest.approx(y.mean())
+    _, y, weights = load_dataset(SURVEY)
+    average = (y * weights).sum() / weights.sum()
+    assert live_model("survey")[1].cutoff == pytest.approx(average) != pytest.approx(y.mean())
+
+
+def test_people_count_as_often_as_their_weight():
+    X, y = pd.DataFrame({"Age": [1.0] * 20}), pd.Series([1] * 10 + [0] * 10)
+    weights = pd.Series([3.0] * 10 + [1.0] * 10)
+    assert averages_by_age(SURVEY, X, y, weights) == {1.0: 0.75}
+    assert SURVEY.choose_cutoff(y, weights) == 0.75
+
+    # The estimates follow the weights too: on average they match the weighted share.
+    X, y, weights = load_dataset(SURVEY)
+    heavier = weights.where(y == 0, weights * 3)
+    risk = fit(SURVEY, "logistic", X, y, heavier).predict_proba(X)[:, 1]
+    assert np.average(risk, weights=heavier) == pytest.approx(np.average(y, weights=heavier), abs=0.01)

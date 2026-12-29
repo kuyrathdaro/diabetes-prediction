@@ -13,6 +13,10 @@ from ml.inference.loader import live_model
 _threads = ThreadpoolController()
 
 
+class MissingAnswer(ValueError):
+    """The live version needs a value that wasn't given. The message is the API's name for it."""
+
+
 @_threads.wrap(limits=1, user_api="openmp")
 def predict(spec: ModelSpec, values: dict) -> dict:
     """Estimates the risk for one person and explains what moved it.
@@ -20,7 +24,11 @@ def predict(spec: ModelSpec, values: dict) -> dict:
     `values` uses the API's field names. Unmeasured values are None.
     """
     version, trained = live_model(spec.name)
-    row = pd.DataFrame([spec.encode(values)], columns=list(spec.columns))
+    # Older versions can have fewer columns than new ones.
+    row = pd.DataFrame([spec.encode(values)])[list(trained.pipeline.feature_names_in_)]
+    missing = row.columns[row.isna().any()]
+    if len(missing):
+        raise MissingAnswer(spec.columns[missing[0]])
     probabilities = trained.pipeline.predict_proba(row)[:, 1]
     probability = float(probabilities[0])
     age_average = average_for_age(spec, row, trained.age_averages)

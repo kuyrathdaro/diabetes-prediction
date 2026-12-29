@@ -14,7 +14,7 @@ def test_shapley_matches_the_weights_of_a_linear_model():
 
 
 def test_shapley_adds_up_to_the_change_in_score():
-    X, y = load_dataset(LAB)
+    X, y, _ = load_dataset(LAB)
     model = LAB.algorithms["boosting"]().fit(X.to_numpy(), y)
     person, background = X.to_numpy()[0], X.to_numpy()[1:31]
     impacts = shapley(model.decision_function, person, background)

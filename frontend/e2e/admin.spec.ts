@@ -62,7 +62,7 @@ test('shows the accuracy by age and sex', async ({ page }) => {
   await expect(version.getByRole('table')).toHaveCount(0)
   await version.getByRole('button', { name: 'Accuracy by group' }).click()
   await expect(version.getByRole('table')).toHaveCount(2)
-  await expect(version.getByRole('rowheader')).toHaveText(['18 to 34', '35 to 49', '50 to 64', '65 to 79', '80 and over', 'Men', 'Women'])
+  await expect(version.getByRole('rowheader')).toHaveText(['20 to 34', '35 to 49', '50 to 64', '65 to 79', '80 and over', 'Men', 'Women'])
   await expect(version.getByRole('row', { name: /^Women/ })).toHaveText(/\d+\.\d%/)
 
   // The lab study has only women.
@@ -85,7 +85,8 @@ test('turns a way of estimating off for visitors', async ({ page, context }) => 
     await estimate(visitor)
     await expect(visitor.getByText('This option is turned off right now')).toBeVisible()
     await open(visitor)
-    await expect(visitor.getByText('How do you want to estimate it?')).toHaveCount(0)
+    await expect(visitor.getByText('With lab results')).toHaveCount(0)
+    await expect(visitor.getByRole('radio', { name: 'Without a blood test' })).toBeChecked()
     await estimateExample(visitor)
     await expect(visitor.getByText('survey average')).toBeVisible()
 

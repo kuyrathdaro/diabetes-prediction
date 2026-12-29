@@ -22,7 +22,7 @@ useHead({ title: 'Terms' })
 
     <h2 class="mt-6 mb-2 text-xl font-semibold text-highlighted">3. Data Handling</h2>
     <p class="mb-4 text-default">
-      The server uses your values to make the estimate and doesn't save them. Your history is saved only in your browser, and you can delete it at any time.
+      The server uses your values to make the estimate and doesn't save them. The test for the next 10 years runs in your browser only. Your history is saved only in your browser, and you can delete it at any time.
     </p>
 
     <h2 class="mt-6 mb-2 text-xl font-semibold text-highlighted">4. Limitation of Liability</h2>

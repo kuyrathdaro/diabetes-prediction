@@ -16,3 +16,5 @@ class SurveyInput(BaseModel):
     heart_disease: bool
     difficulty_walking: bool
     physical_activity: bool
+    # Versions trained before NHANES don't use it. All others need it, see MissingAnswer.
+    family_history: bool | None = Field(None, description="A parent, brother or sister has diabetes")

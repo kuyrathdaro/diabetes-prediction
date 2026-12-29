@@ -2,7 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from tests.people import SURVEY_PERSON, YOUNG_PERSON_AT_RISK
+from tests.people import PHONE_SURVEY_PERSON, SURVEY_PERSON, YOUNG_PERSON_AT_RISK
 
 client = TestClient(app)
 HEALTHY = {"age": 35, "bmi": 23, "general_health": 1, "high_blood_pressure": False, "high_cholesterol": False}
@@ -54,7 +54,7 @@ def test_every_answer_is_explained_strongest_first():
 
 
 @pytest.mark.parametrize("change", [
-    {"high_blood_pressure": True}, {"high_cholesterol": True}, {"heart_disease": True}, {"general_health": 5}, {"bmi": 45}, {"age": 75},
+    {"high_blood_pressure": True}, {"high_cholesterol": True}, {"heart_disease": True}, {"family_history": True}, {"general_health": 5}, {"bmi": 45}, {"age": 75},
 ])
 def test_risk_factors_raise_the_estimate(change):
     assert predict(**{**HEALTHY, **change})["probability"] > predict(**HEALTHY)["probability"]
@@ -62,7 +62,21 @@ def test_risk_factors_raise_the_estimate(change):
 
 @pytest.mark.parametrize("change", [
     {"age": 17}, {"age": 121}, {"bmi": 11}, {"bmi": 81}, {"general_health": 0}, {"general_health": 6},
-    {"sex": "x"}, {"heart_disease": 2}, {"heart_disease": None},
+    {"sex": "x"}, {"heart_disease": 2}, {"heart_disease": None}, {"family_history": None}, {"family_history": 2},
 ])
 def test_invalid_answers_are_rejected(change):
     assert post(**change).status_code == 422
+
+
+def test_a_missing_answer_is_named():
+    response = client.post("/predict-diabetes/survey", json=PHONE_SURVEY_PERSON)
+    assert response.status_code == 422
+    assert response.json()["detail"] == "family_history is required."
+
+
+def test_a_version_from_the_phone_survey_keeps_its_own_questions(phone_survey_version):
+    assert client.get("/models").json()["data"]["datasets"] == {"lab": "diabetes.csv", "survey": None}
+    data = client.post("/predict-diabetes/survey", json=PHONE_SURVEY_PERSON).json()["data"]
+    assert {factor["feature"] for factor in data["factors"]} == set(PHONE_SURVEY_PERSON)
+    # The new question changes nothing for it.
+    assert predict(family_history=True)["probability"] == data["probability"]

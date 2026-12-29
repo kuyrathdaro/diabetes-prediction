@@ -1,4 +1,7 @@
-export type ModelId = 'lab' | 'survey'
+/** Models on the server, with versions the admin can train and switch. */
+export type ServerModelId = 'lab' | 'survey'
+
+export type ModelId = ServerModelId | 'future'
 
 /** Values sent to the API. Unmeasured values are left out. */
 export type HealthValues = Record<string, number | string | boolean | undefined>

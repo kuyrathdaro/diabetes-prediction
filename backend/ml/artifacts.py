@@ -34,6 +34,8 @@ class TrainedModel:
     """Share of people with diabetes at each age. Missing when the version doesn't compare ages."""
     age_factor: float | None = None
     """How many times the average for their age also counts as higher risk."""
+    dataset: str | None = None
+    """File name of the training data. Missing on versions from before the survey model used NHANES."""
 
 
 DETAILS = ("algorithm", "dataset", "dataset_sha256", "rows", "cutoff", "age_factor", "metrics", "groups", "scikit_learn")

@@ -41,7 +41,7 @@ test('survey can be answered by hand', async ({ page }) => {
   await open(page)
   await page.getByText('Without a blood test').click()
   await estimate(page)
-  await expect(page.getByText(/^(Enter a (whole )?number|Choose an answer)$/)).toHaveCount(9)
+  await expect(page.getByText(/^(Enter a (whole )?number|Choose an answer)$/)).toHaveCount(10)
 
   await page.locator('input[name=age]').fill('30')
   await page.locator('input[name=bmi]').fill('22.5')
@@ -54,6 +54,7 @@ test('survey can be answered by hand', async ({ page }) => {
     'High blood pressure': 'No',
     'High cholesterol': 'No',
     'Heart disease': 'No',
+    'Diabetes in the family': 'No',
   }
   for (const [question, answer] of Object.entries(answers)) {
     // The label covers the radio button, so click what a person would.
@@ -70,14 +71,33 @@ test('a young person is compared with others of the same age', async ({ page }) 
   await page.locator('input[name=age]').fill('22')
   await page.locator('input[name=bmi]').fill('40')
   await page.getByRole('combobox').click()
-  await page.getByRole('option', { name: 'Poor' }).click()
+  await page.getByRole('option', { name: 'Fair' }).click()
   await page.getByRole('radiogroup', { name: 'High cholesterol' }).getByText('No', { exact: true }).click()
+  await page.getByRole('radiogroup', { name: 'Diabetes in the family' }).getByText('Yes', { exact: true }).click()
   await estimate(page)
   await expect(page.getByText('High for your age')).toBeVisible()
   await expect(page.getByText('times the average for your age')).toBeVisible()
   await expect(page.getByText('well above most people your age')).toBeVisible()
   await goTo(page, 'History')
   await expect(page.getByText(/^High for your age: \d+%$/)).toBeVisible()
+})
+
+test('a version from the phone survey keeps its own questions', async ({ page }) => {
+  // The answer of a server whose live version was trained before NHANES.
+  await page.route('**/models', async (route) => {
+    const response = await route.fetch()
+    const body = await response.json()
+    await route.fulfill({ response, json: { ...body, data: { ...body.data, datasets: { ...body.data.datasets, survey: null } } } })
+  })
+  await open(page)
+  await expect(page.getByText('CDC phone survey')).toBeVisible()
+  await page.getByText('Without a blood test').click()
+  await expect(page.getByText('High cholesterol')).toBeVisible()
+  await expect(page.getByText('Diabetes in the family')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Try an example' }).click()
+  const request = page.waitForRequest('**/predict-diabetes/survey')
+  await estimate(page)
+  expect((await request).postDataJSON()).not.toHaveProperty('family_history')
 })
 
 test('each way of estimating keeps its own answers and result', async ({ page }) => {

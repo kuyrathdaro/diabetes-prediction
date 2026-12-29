@@ -13,6 +13,7 @@ const job = computed(() => (props.job?.model === props.model.name ? props.job : 
 
 // The version waiting for confirmation.
 const chosen = ref<ModelVersion | null>(null)
+const sameData = computed(() => chosen.value?.dataset_sha256 === live.value?.dataset_sha256)
 const confirming = computed({
   get: () => chosen.value !== null,
   set: (open) => { if (!open) chosen.value = null },
@@ -32,7 +33,7 @@ async function confirm() {
           {{ models[model.name].name }}
         </h2>
         <p class="mt-1 text-sm text-muted">
-          {{ model.dataset_ready ? `Dataset: ${model.dataset}` : `Copy ${model.dataset} to the server's data folder to train.` }}
+          {{ model.dataset_ready ? `Dataset: ${model.dataset}` : `${model.dataset} is missing in the server's data folder. The README says how to get it.` }}
         </p>
       </div>
       <USwitch
@@ -105,7 +106,10 @@ async function confirm() {
         <p class="mb-4 text-sm text-default">
           {{ algorithms[chosen.algorithm] }}
         </p>
-        <MetricList :metrics="chosen.metrics" :compare-with="live?.metrics" />
+        <MetricList :metrics="chosen.metrics" :compare-with="sameData ? live?.metrics : undefined" />
+        <p v-if="live && !sameData" class="mt-4 text-sm text-default">
+          It learned from another dataset than the live version, so don't compare the two scores directly. The form can change too.
+        </p>
       </template>
       <template #footer>
         <UButton color="neutral" variant="ghost" @click="confirming = false">

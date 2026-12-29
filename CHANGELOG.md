@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- A third way to estimate: the risk of getting type 2 diabetes in the next 10 years, with the published FINDRISC points. It runs in the browser, so the answers never reach the server
 - Diagrams in the README of the parts, the path from the form to the result, and training
 - Accuracy by age and sex, on the admin page and in `python -m ml.evaluate`. Versions trained before this don't have it
 - BMI calculator in both forms, from height and weight in metric or US units
@@ -28,6 +29,9 @@ All notable changes to this project will be documented in this file.
 - Dark mode, an example button, and deleting single history entries
 
 ### Changed
+- The model without a blood test learns from NHANES instead of a CDC phone survey, and asks one more question: whether a parent, brother or sister has diabetes. Tested on the same people, it finds 83.4% of cases instead of 75.7%, precision goes from 32.1% to 32.4% and accuracy from 69.3% to 68.2%. Its target is now diabetes, without prediabetes, but with people who don't know they have it. Get the data with `python -m ml.nhanes`, then train the survey model again. Until then, the live version keeps its own questions
+- `GET /models` also names the dataset behind each model
+- The admin page no longer compares the scores of versions trained on different datasets
 - The survey model also counts twice the average for a person's age as higher, and says "High for your age". Under 35 it finds 53.8% of cases instead of 19.9%, and flags 13.6% of people without diabetes instead of 1.5%. Overall recall goes from 77.2% to 78.1%, precision from 30.8% to 29.7% and accuracy from 72.7% to 71.2%. Train the survey model again to use it
 - Survey results show the average for the person's age
 - The lab model counts a risk of 35% or more as higher, instead of 50%. It finds 72.8% of people with diabetes instead of 57.5%. Of the people it flags, 63.6% have diabetes instead of 72.5%, and accuracy goes from 77.5% to 75.8%. Train the lab model again to use it

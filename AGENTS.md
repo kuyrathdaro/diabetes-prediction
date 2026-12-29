@@ -4,7 +4,7 @@ Shared instructions for every AI coding agent. `CLAUDE.md` and `GEMINI.md` impor
 
 ## Project
 
-A web app that estimates diabetes risk in two ways: `lab` (Pima study, eight health values) and `survey` (CDC BRFSS 2015, nine questions without a blood test). It is educational, not a medical device.
+A web app that estimates diabetes risk with two models: `lab` (Pima study, eight health values) and `survey` (NHANES 2007 to 2018, ten questions without a blood test). A third option, `future`, is the FINDRISC test for the next 10 years. It is educational, not a medical device.
 
 - `backend/`: Python 3.14
   - `app/`: FastAPI web API only. Routes in `app/api/v1/predict.py`: `POST /predict-diabetes` (lab) and `POST /predict-diabetes/survey`. `GET /models` lists what visitors can use. `GET /health` says which versions are loaded. Admin routes in `app/api/v1/admin.py`, with login in `app/core/auth.py` and background training in `app/core/training.py`. Request schemas in `app/schemas/`
@@ -14,6 +14,7 @@ A web app that estimates diabetes risk in two ways: `lab` (Pima study, eight hea
   - `ml/`: scikit-learn models. Must not import from `app/`
     - `setup.py`: updates the tables, imports versions from disk and trains what is missing. `demo.py`: made-up datasets
     - `lab.py`, `survey.py`: what is specific to each model, as a `ModelSpec`
+    - `nhanes.py`: downloads NHANES and makes the dataset of the survey model
     - `boosting.py`: gradient boosting, the alternative to each model's logistic regression
     - `registry.py`: the list of models
     - `decision.py`: decides whether a risk counts as higher
@@ -23,7 +24,8 @@ A web app that estimates diabetes risk in two ways: `lab` (Pima study, eight hea
     - `artifacts.py`: saves versions in `models/<name>/versions/<version>/`; the database lists them and names the live one
   - `tests/api/`, `tests/db/`, `tests/ml/`: tests, on made-up data from `ml/demo.py`
 - `frontend/`: Nuxt 4, Nuxt UI 4, Pinia and TypeScript, Node 24 LTS
-  - `app/utils/models.ts`: both models, with their fields, labels, limits, wording and validation
+  - `app/utils/models.ts`: both models and the 10-year test, with their fields, labels, limits, wording and validation
+  - `app/utils/findrisc.ts`: points and risk levels of the 10-year test, which runs in the browser only
   - `app/utils/bmi.ts`: units and formula of the BMI calculator
   - `app/components/`: model picker, form, BMI calculator, result, factor chart, "what if" sliders, history card and the parts of the admin page
   - `app/stores/diabetes.ts`: prediction and history state
@@ -98,10 +100,14 @@ cd backend && pipx run pip-audit -r requirements.txt
 - `training/` and `inference/` must not import from each other.
 - When a model changes, report its recall and precision before and after, not only its accuracy.
 - The lab model's cut-off is 35%, chosen by the owner to miss fewer cases. A version keeps the cut-off it was trained with.
+- The 10-year test (FINDRISC) copies published points and risks. Never tune them. It isn't a model on the server: no route, no versions, no switch on the admin page, and its answers are never sent.
 - Only BMI and glucose have a "what if" slider (`whatIf` in `models.ts`). In the real models, a higher blood pressure or insulin lowers the risk and exercise hardly matters, so sliders for those would mislead people. The BMI slider stops at 18.5, so it never rewards being underweight. With gradient boosting, the lab estimate can still dip here and there while a slider rises.
 - "What if" requests send `?what_if=true`. They are never counted or saved to the history.
 - Accuracy is also split by age, and by sex for the survey (`groups` in each `ModelSpec`), and saved as counts with each version. Weakest group: under 35 in the survey model.
-- The survey model's cut-off is the survey average (14%), because a 50% cut-off would miss most cases. Its target includes prediabetes. Twice the average for a person's age also counts as higher (`age_factor`), because young people seldom reach 14%. A version keeps the averages it was trained with.
+- The survey model's cut-off is the survey average (12%), because a 50% cut-off would miss most cases. Its target is diabetes, also when only the blood test shows it (HbA1c from 6.5%). Twice the average for a person's age also counts as higher (`age_factor`), because young people seldom reach the average. A version keeps the averages it was trained with.
+- NHANES asks some groups more often, so its rows have weights (`weight_column`). They shape the model, the cut-off and the averages by age. The accuracy counts every person once.
+- Survey versions from before NHANES learned from a phone survey, without `family_history`, and must keep working. Predictions use only the columns a version was trained with. `GET /models` sends `datasets`, and `modelFor` in `models.ts` picks the matching form.
+- Never compare the scores of versions trained on different datasets. The admin page hides the differences then.
 - `ml/decision.py` decides what counts as higher, for training and predictions alike. Never compare with the cut-off anywhere else.
 - Never return exception text from the API. Log it instead. Validation errors say what is wrong, but never repeat the value.
 - Skin thickness and insulin are optional. When missing, the model gets 0, as in the training data.

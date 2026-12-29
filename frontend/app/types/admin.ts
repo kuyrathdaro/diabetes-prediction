@@ -1,4 +1,4 @@
-import type { ModelId } from '~/types/diabetes'
+import type { ServerModelId } from '~/types/diabetes'
 
 export type Algorithm = 'logistic' | 'boosting'
 
@@ -49,12 +49,12 @@ export interface Activity {
   at: string
   action: 'signed_in' | 'trained' | 'training_failed' | 'made_live' | 'shown' | 'hidden'
   source: 'admin' | 'command'
-  model: ModelId | null
+  model: ServerModelId | null
   version: string | null
 }
 
 export interface AdminModel {
-  name: ModelId
+  name: ServerModelId
   dataset: string
   dataset_ready: boolean
   /** The first is the default. */
@@ -71,7 +71,7 @@ export interface AdminModel {
 }
 
 export interface TrainingJob {
-  model: ModelId
+  model: ServerModelId
   status: 'running' | 'done' | 'failed'
   version: string | null
 }

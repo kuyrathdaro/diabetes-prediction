@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import accuracy_score, precision_score, recall_score, roc_auc_score
 from sklearn.model_selection import StratifiedKFold
+from sklearn.pipeline import Pipeline
 
 from ml.base import ModelSpec
 from ml.data import load_dataset
@@ -14,20 +15,30 @@ from ml.decision import average_for_age, averages_by_age, counts_as_higher
 FOLDS = 5
 
 
-def cross_validate(spec: ModelSpec, X: pd.DataFrame, y: pd.Series, algorithm: str) -> tuple[dict, list[dict]]:
+def fit(spec: ModelSpec, algorithm: str, X: pd.DataFrame, y: pd.Series, weights: pd.Series | None) -> Pipeline:
+    pipeline = spec.algorithms[algorithm]()
+    return pipeline.fit(X, y, **{f"{pipeline.steps[-1][0]}__sample_weight": weights})
+
+
+def cross_validate(
+    spec: ModelSpec, X: pd.DataFrame, y: pd.Series, weights: pd.Series | None, algorithm: str,
+) -> tuple[dict, list[dict]]:
     """Trains on four fifths, tests on the rest, five times.
 
-    Returns the average scores, and the results of each group of people.
+    Returns the average scores, and the results of each group of people. Weights shape the model,
+    but in the scores every person in the dataset counts once.
     """
     scores = []
     all_flagged = pd.Series(False, index=X.index)
     for train, test in StratifiedKFold(FOLDS, shuffle=True, random_state=0).split(X, y):
-        pipeline = spec.algorithms[algorithm]().fit(X.iloc[train], y.iloc[train])
+        training_weights = None if weights is None else weights.iloc[train]
+        pipeline = fit(spec, algorithm, X.iloc[train], y.iloc[train], training_weights)
         probability = pipeline.predict_proba(X.iloc[test])[:, 1]
         # The cut-off and the averages come from the training part only, as they do in real use.
-        averages = averages_by_age(spec, X.iloc[train], y.iloc[train])
+        averages = averages_by_age(spec, X.iloc[train], y.iloc[train], training_weights)
+        cutoff = spec.choose_cutoff(y.iloc[train], training_weights)
         flagged = counts_as_higher(
-            probability, spec.choose_cutoff(y.iloc[train]), average_for_age(spec, X.iloc[test], averages), spec.age_factor,
+            probability, cutoff, average_for_age(spec, X.iloc[test], averages), spec.age_factor,
         )
         all_flagged.iloc[test] = flagged
         actual = y.iloc[test]
@@ -74,8 +85,8 @@ def describe_groups(groups: list[dict]) -> str:
 
 
 def evaluate(spec: ModelSpec, algorithm: str):
-    X, y = load_dataset(spec)
+    X, y, weights = load_dataset(spec)
     print(f"{spec.name}, {algorithm}: {len(y):,} people, {FOLDS}-fold cross-validation")
-    metrics, groups = cross_validate(spec, X, y, algorithm)
+    metrics, groups = cross_validate(spec, X, y, weights, algorithm)
     print(describe(metrics, y))
     print(describe_groups(groups))

@@ -36,6 +36,7 @@ watch(tried, () => {
   }
   // Waits until the slider rests, and ignores answers that a later move has overtaken.
   timer = setTimeout(async () => {
+    if (!props.model.endpoint) return
     try {
       const result = await predictDiabetes(props.model.endpoint, { ...props.values, ...tried.value }, { whatIf: true })
       if (request === latest) probability.value = result.probability

@@ -43,10 +43,11 @@ def make_survey_data(rng, n=6000):
         "Age": rng.integers(1, 14, n),
         "BMI": rng.integers(16, 55, n),
         "GenHlth": rng.integers(1, 6, n),
-        **{column: rng.integers(0, 2, n) for column in ("Sex", "HighBP", "HighChol", "HeartDiseaseorAttack", "DiffWalk", "PhysActivity")},
+        **{column: rng.integers(0, 2, n) for column in ("Sex", "HighBP", "HighChol", "HeartDiseaseorAttack", "DiffWalk", "PhysActivity", "FamilyHistory")},
     })
-    df["Diabetes_binary"] = draw_outcomes(
+    df["Weight"] = rng.integers(5000, 50000, n)
+    df["Diabetes"] = draw_outcomes(
         rng,
-        -7.5 + 0.25 * df.Age + 0.05 * (df.BMI - 25) + 0.6 * df.GenHlth + 0.8 * df.HighBP + 0.7 * df.HighChol + 0.7 * df.HeartDiseaseorAttack,
+        -8.5 + 0.3 * df.Age + 0.05 * (df.BMI - 25) + 0.6 * df.GenHlth + 0.8 * df.HighBP + 0.7 * df.HighChol + 0.7 * df.HeartDiseaseorAttack + df.FamilyHistory,
     )
     return df

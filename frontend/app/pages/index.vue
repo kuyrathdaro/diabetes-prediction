@@ -29,7 +29,7 @@ async function showResult() {
 
     <DemoNotice v-if="store.demo" class="mt-6" />
 
-    <ModelPicker v-if="store.visible.length > 1" v-model="store.modelId" :visible="store.visible" class="mt-8" />
+    <ModelPicker v-if="store.visible.length > 1" v-model="store.modelId" :visible="store.visible" :datasets="store.datasets" class="mt-8" />
 
     <div ref="columns" class="mt-6 grid scroll-mt-20 items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <UCard>
@@ -43,7 +43,8 @@ async function showResult() {
           </h2>
           <UAlert v-if="store.session.error" color="error" variant="soft" icon="i-lucide-circle-x" title="No estimate" :description="store.session.error" />
           <template v-else-if="store.session.result && store.session.values">
-            <PredictionResult :model="store.model" :result="store.session.result" :values="store.session.values" />
+            <FindriscResult v-if="store.model.id === 'future'" :model="store.model" :values="store.session.values" />
+            <PredictionResult v-else :model="store.model" :result="store.session.result" :values="store.session.values" />
             <p v-if="store.historyError" class="mt-4 text-sm text-error">
               {{ store.historyError }}
             </p>

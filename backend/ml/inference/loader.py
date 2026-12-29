@@ -31,6 +31,11 @@ def live_model(name: str) -> tuple[str, artifacts.TrainedModel]:
     return loaded
 
 
+def live_dataset(name: str) -> str | None:
+    """File name of the data behind the live version. None when it is unknown or there is no version."""
+    return live_model(name)[1].dataset if ready_version(name) else None
+
+
 def ready_version(name: str) -> str | None:
     """Loads the model if needed. Returns its version, or None when it can't be used."""
     try:
