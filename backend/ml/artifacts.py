@@ -32,7 +32,7 @@ class TrainedModel:
     """Other algorithms: a sample of the training data, the reference for explanations."""
 
 
-DETAILS = ("algorithm", "dataset", "dataset_sha256", "rows", "cutoff", "metrics", "scikit_learn")
+DETAILS = ("algorithm", "dataset", "dataset_sha256", "rows", "cutoff", "metrics", "groups", "scikit_learn")
 
 
 def _versions_dir(name: str) -> Path:
@@ -44,6 +44,8 @@ def _model_file(name: str, version: str) -> Path:
 
 
 def _add_row(name: str, metadata: dict):
+    # Versions trained before the accuracy was split by group have none.
+    metadata = {"groups": None, **metadata}
     with engine().begin() as connection:
         connection.execute(insert(model_versions).values(
             model=name,

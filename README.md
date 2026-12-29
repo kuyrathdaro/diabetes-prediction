@@ -180,6 +180,32 @@ Both use logistic regression. Gradient boosting is available with `--algorithm b
 
 The lab model counts a risk of 35% or more as higher. At 50%, it was right slightly more often (77.5%), but found only 57.5% of the people with diabetes.
 
+### By age and sex
+
+A good overall score can hide a group that a model often gets wrong. `python -m ml.evaluate` and the admin page (**Accuracy by group**) show this for every version. With logistic regression:
+
+| Without a blood test | People with diabetes | Cases found | Flagged people who have diabetes |
+|---|---|---|---|
+| 18 to 34 | 532 | 19.9% | 23.1% |
+| 35 to 49 | 3,419 | 55.7% | 26.7% |
+| 50 to 64 | 13,084 | 77.7% | 31.0% |
+| 65 to 79 | 15,102 | 84.3% | 32.3% |
+| 80 and over | 3,209 | 74.5% | 26.9% |
+| Men | 16,935 | 77.8% | 30.7% |
+| Women | 18,411 | 76.7% | 30.9% |
+
+| With lab results | People with diabetes | Cases found | Flagged people who have diabetes |
+|---|---|---|---|
+| Under 30 | 84 | 64.3% | 60.7% |
+| 30 to 39 | 76 | 72.4% | 68.8% |
+| 40 to 49 | 65 | 76.9% | 68.5% |
+| 50 and over | 43 | 83.7% | 54.5% |
+
+- **The survey model misses most young adults with diabetes.** Their percentages are right on average, but diabetes is rare at that age, so they seldom reach the cut-off of 14%.
+- The lab study has only women, and only 9 people with diabetes aged 60 or older. It says nothing about men, and little about older people.
+
+### Reading the numbers
+
 Accuracy alone is misleading for the survey: always answering "no" would score 86%, and find nobody.
 
 ---

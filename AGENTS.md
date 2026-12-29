@@ -24,7 +24,7 @@ A web app that estimates diabetes risk in two ways: `lab` (Pima study, eight hea
 - `frontend/`: Nuxt 4, Nuxt UI 4, Pinia and TypeScript, Node 24 LTS
   - `app/utils/models.ts`: both models, with their fields, labels, limits, wording and validation
   - `app/utils/bmi.ts`: units and formula of the BMI calculator
-  - `app/components/`: model picker, form, BMI calculator, result, factor chart, "what if" sliders and history card
+  - `app/components/`: model picker, form, BMI calculator, result, factor chart, "what if" sliders, history card and the parts of the admin page
   - `app/stores/diabetes.ts`: prediction and history state
   - `app/pages/admin.vue`, `app/stores/admin.ts`: admin page, rendered in the browser only
   - `app/services/`: API call and IndexedDB storage
@@ -99,6 +99,7 @@ cd backend && pipx run pip-audit -r requirements.txt
 - The lab model's cut-off is 35%, chosen by the owner to miss fewer cases. A version keeps the cut-off it was trained with.
 - Only BMI and glucose have a "what if" slider (`whatIf` in `models.ts`). In the real models, a higher blood pressure or insulin lowers the risk and exercise hardly matters, so sliders for those would mislead people. The BMI slider stops at 18.5, so it never rewards being underweight. With gradient boosting, the lab estimate can still dip here and there while a slider rises.
 - "What if" requests send `?what_if=true`. They are never counted or saved to the history.
+- Accuracy is also split by age, and by sex for the survey (`groups` in each `ModelSpec`), and saved as counts with each version. Known weakness: the survey model finds few cases under 35, because of its single cut-off.
 - The survey model's cut-off is the survey average (14%), because a 50% cut-off would miss most cases. Its target includes prediabetes.
 - Never return exception text from the API. Log it instead. Validation errors say what is wrong, but never repeat the value.
 - Skin thickness and insulin are optional. When missing, the model gets 0, as in the training data.

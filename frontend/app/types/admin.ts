@@ -9,6 +9,20 @@ export interface Metrics {
   roc_auc: number
 }
 
+/** Results for people in the dataset that the model had not seen. */
+export interface GroupCounts {
+  /** What the groups are split by, such as Age. */
+  by: string
+  group: string
+  people: number
+  /** How many of them have diabetes. */
+  cases: number
+  /** How many the model counts as higher risk. */
+  flagged: number
+  /** How many of the cases it flagged. */
+  found: number
+}
+
 export interface ModelVersion {
   version: string
   algorithm: Algorithm
@@ -16,6 +30,8 @@ export interface ModelVersion {
   rows: number
   cutoff: number
   metrics: Metrics
+  /** Missing for versions trained before groups were measured. */
+  groups: GroupCounts[] | null
   dataset_sha256: string
   scikit_learn: string
 }
