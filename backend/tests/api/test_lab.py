@@ -16,8 +16,8 @@ def predict(**changes):
 @pytest.mark.parametrize("glucose, prediction", [(80, 0), (199, 1)])
 def test_prediction_follows_the_cutoff(glucose, prediction):
     data = predict(glucose=glucose)
-    assert data["cutoff"] == 0.5
-    assert data["prediction"] == prediction == int(data["probability"] >= 0.5)
+    assert data["cutoff"] == 0.35
+    assert data["prediction"] == prediction == int(data["probability"] >= 0.35)
 
 
 def test_factors_cover_every_value_strongest_first():
@@ -30,3 +30,8 @@ def test_factors_cover_every_value_strongest_first():
 def test_unmeasured_values_are_accepted_and_not_explained():
     factors = predict(skin_thickness=None, insulin=None)["factors"]
     assert {factor["feature"] for factor in factors} == set(LAB_PATIENT) - {"skin_thickness", "insulin"}
+
+
+def test_the_message_is_not_a_diagnosis():
+    message = client.post("/predict-diabetes", json={**LAB_PATIENT, "glucose": 199}).json()["message"]
+    assert message == "Higher estimated risk"

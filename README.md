@@ -148,15 +148,17 @@ python -m ml.evaluate
 
 | Model | Cases found (recall) | Flagged people who have diabetes (precision) | Accuracy | ROC AUC |
 |---|---|---|---|---|
-| With lab results | 57.5% | 72.5% | 77.5% | 0.834 |
+| With lab results | 72.8% | 63.6% | 75.8% | 0.834 |
 | Without a blood test | 77.2% | 30.8% | 72.7% | 0.823 |
 
 Both use logistic regression. Gradient boosting is available with `--algorithm boosting`, for `ml.evaluate` and `ml.train`, but it does about the same here:
 
 | Model, gradient boosting | Recall | Precision | Accuracy | ROC AUC |
 |---|---|---|---|---|
-| With lab results | 58.6% | 67.1% | 75.5% | 0.823 |
+| With lab results | 73.5% | 62.9% | 75.5% | 0.823 |
 | Without a blood test | 79.0% | 30.1% | 71.5% | 0.824 |
+
+The lab model counts a risk of 35% or more as higher. At 50%, it was right slightly more often (77.5%), but found only 57.5% of the people with diabetes.
 
 Accuracy alone is misleading for the survey: always answering "no" would score 86%, and find nobody.
 

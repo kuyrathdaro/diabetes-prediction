@@ -86,6 +86,7 @@ cd backend && pipx run pip-audit -r requirements.txt
 - Predictions use one core (`ml/inference/predict.py`), because training runs in the same process and would otherwise block them.
 - `training/` and `inference/` must not import from each other.
 - When a model changes, report its recall and precision before and after, not only its accuracy.
+- The lab model's cut-off is 35%, chosen by the owner to miss fewer cases. A version keeps the cut-off it was trained with.
 - The survey model's cut-off is the survey average (14%), because a 50% cut-off would miss most cases. Its target includes prediabetes.
 - Never return exception text from the API. Log it instead.
 - Skin thickness and insulin are optional. When missing, the model gets 0, as in the training data.
