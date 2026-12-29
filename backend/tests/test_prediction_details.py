@@ -1,5 +1,8 @@
+import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
+from app.core.config import FEATURES
+from app.core.model import load_model_and_scaler
 from app.main import app
 
 client = TestClient(app)
@@ -38,6 +41,9 @@ def test_factors_cover_every_value_strongest_first():
 
 def test_unmeasured_values_are_scored_as_zero_and_not_explained():
     missing = predict(skin_thickness=None, insulin=None)
-    zero = predict(skin_thickness=0, insulin=0)
-    assert missing["probability"] == zero["probability"]
+    model, scaler = load_model_and_scaler()
+    values = {**PATIENT, "skin_thickness": 0, "insulin": 0}
+    row = pd.DataFrame([list(values.values())], columns=FEATURES)
+    expected = model.predict_proba(scaler.transform(row))[0][1]
+    assert missing["probability"] == pytest.approx(expected, abs=1e-4)
     assert not {"skin_thickness", "insulin"} & {f["feature"] for f in missing["factors"]}

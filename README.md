@@ -62,36 +62,30 @@ backend/data/diabetes.csv
     pip install -r requirements.txt
     ```
 
-2. **Run FastAPI server:**
+2. **Train the model (first-time setup, and after scikit-learn updates):**
+    ```bash
+    python -m app.train
+    ```
+
+    This needs `data/diabetes.csv` and saves the model to `models/`.
+
+3. **Run FastAPI server:**
     ```bash
     uvicorn app.main:app --reload
     ```
-3. **Train the model (first-time setup):**
-   
-    After starting the server, open your browser or use a tool like curl or Postman to call the training route:
-    ```bash
-    POST http://localhost:8000/train-model
-    ```
 
-1. **API will be available at:**
-   ```http://localhost:8000```
+4. **API will be available at:**
+   `http://localhost:8000`
 
----
+### Settings
 
-## Model Training via API
+`ALLOWED_ORIGINS` lists the sites that may call the API from a browser, separated by commas. It defaults to `http://localhost:3000`. Set it to your frontend's address when you deploy:
 
-- Endpoint: POST /train-model
-- Purpose: Trains a new model and saves it to the models/ directory
-- Requires: data/diabetes.csv to be present
-  
-**Example (with curl):**
-
-  ```bash
-  POST http://localhost:8000/train-model
-  ```
+```bash
+ALLOWED_ORIGINS=https://example.com uvicorn app.main:app
+```
 
 ---
-
 
 ## Frontend Setup
 
@@ -114,6 +108,7 @@ backend/data/diabetes.csv
 ## Docker (Optional)
 
 - You can use the provided Dockerfiles to build and run both frontend and backend containers.
+- Train the model once with `docker compose run --rm backend python -m app.train`.
 - Make sure to check `.dockerignore` files for optimized builds.
 
 ---

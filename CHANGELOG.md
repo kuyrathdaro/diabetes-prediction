@@ -17,6 +17,11 @@ All notable changes to this project will be documented in this file.
 - Skin thickness and insulin are optional
 - Backend moved to Python 3.14 with current stable, pinned dependencies. Retrain any existing model: files saved by an older scikit-learn may not load correctly
 
+### Security
+- Removed the public `/train-model` endpoint. Train with `python -m app.train` instead
+- The API only accepts browser requests from `ALLOWED_ORIGINS` (default `http://localhost:3000`)
+- The API rejects out-of-range values and no longer returns internal error text
+
 ### Fixed
 - Decimal values such as a BMI of 33.6 could not be submitted
 - A prediction made after reloading the page erased earlier history

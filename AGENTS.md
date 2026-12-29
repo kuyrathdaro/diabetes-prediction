@@ -8,7 +8,8 @@ A web app that estimates diabetes risk from eight health values. It is education
 
 - `backend/`: FastAPI and scikit-learn (logistic regression), Python 3.14
   - `app/main.py`: app, CORS and routers
-  - `app/api/v1/`: `POST /predict-diabetes` and `POST /train-model`
+  - `app/api/v1/`: `POST /predict-diabetes`
+  - `app/train.py`: training command, deliberately not an API route
   - `app/core/model.py`: training, loading and prediction
   - `app/core/config.py`: file paths and feature order
   - `app/schemas/diabetes.py`: request schema (snake_case aliases)
@@ -27,8 +28,8 @@ Backend, from `backend/` because file paths are relative to it:
 ```bash
 python3.14 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn app.main:app --reload                   # http://localhost:8000
-curl -X POST http://localhost:8000/train-model  # once, and after scikit-learn upgrades
+python -m app.train            # once, and after scikit-learn upgrades
+uvicorn app.main:app --reload  # http://localhost:8000
 ```
 
 Frontend, from `frontend/`:
@@ -40,7 +41,7 @@ npm run typecheck
 npm run build  # production build check
 ```
 
-Set `NUXT_PUBLIC_API_BASE` to point the frontend at another backend.
+Set `NUXT_PUBLIC_API_BASE` to point the frontend at another backend, and `ALLOWED_ORIGINS` on the backend to the frontend's address.
 
 ## Test
 
@@ -59,7 +60,8 @@ cd backend && pipx run pip-audit -r requirements.txt
 
 ## Conventions
 
-- Keep the feature names in `config.py`, the schema and `fields.ts` in step.
+- Keep the feature names in `config.py`, the schema and `fields.ts` in step, and the value limits in the last two.
+- Never return exception text from the API. Log it instead.
 - Skin thickness and insulin are optional. When missing, the model gets 0, as in the training data.
 - API responses use `{ "message": ..., "data": ... }` through `api_response`.
 - Pin direct Python dependencies in `requirements.txt`, stable releases only, saved as UTF-8.

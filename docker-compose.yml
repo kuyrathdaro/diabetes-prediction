@@ -8,6 +8,9 @@ services:
     volumes:
       - ./backend/data:/app/data
       - ./backend/models:/app/models
+    environment:
+      # The address people open in the browser. Separate several with commas.
+      ALLOWED_ORIGINS: http://localhost:3000
     networks:
       - diabetes-net
 
