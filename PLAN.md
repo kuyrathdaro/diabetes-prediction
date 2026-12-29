@@ -20,6 +20,6 @@
 - [x] Accuracy by age and sex, for every version
 - [x] Compare survey estimates with people of the same age, to miss fewer young adults
 
-## Proposed, awaiting the owner's approval
+## Tried, not worth changing
 
-- [ ] Treat zeros as missing when training
+- Treating zeros as missing in the Pima data, for example 374 of 768 insulin values. Over ten repeats of 5-fold cross-validation, filling them with the median moves ROC AUC from 0.830 to 0.836, but finds 71.5% of cases instead of 72.7%. Estimating them from the other values, or leaving out insulin and skin thickness, does about the same
