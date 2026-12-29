@@ -17,4 +17,4 @@ def test_predict_diabetes_2():
     })
     print(response.json())
     assert response.status_code == 200
-    assert "prediction" in response.json()
+    assert "prediction" in response.json()["data"]

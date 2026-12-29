@@ -6,8 +6,9 @@ class DiabetesInput(BaseModel):
     Pregnancies: int = Field(..., alias="pregnancies")
     Glucose: int = Field(..., alias="glucose")
     BloodPressure: int = Field(..., alias="blood_pressure")
-    SkinThickness: int = Field(..., alias="skin_thickness")
-    Insulin: int = Field(..., alias="insulin")
+    # Often not measured. When missing, the model uses 0, as the training data does.
+    SkinThickness: int | None = Field(None, alias="skin_thickness")
+    Insulin: int | None = Field(None, alias="insulin")
     BMI: float = Field(..., alias="bmi")
     DiabetesPedigreeFunction: float = Field(..., alias="diabetes_pedigree")
     Age: int = Field(..., alias="age")
