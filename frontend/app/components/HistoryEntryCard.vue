@@ -4,6 +4,7 @@ import type { HistoryEntry } from '~/types/diabetes'
 const props = defineProps<{ entry: HistoryEntry }>()
 defineEmits<{ remove: [] }>()
 
+const model = computed(() => models[props.entry.model ?? 'lab'])
 const date = computed(() => new Date(props.entry.date).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }))
 </script>
 
@@ -16,10 +17,10 @@ const date = computed(() => new Date(props.entry.date).toLocaleString('en-US', {
       />
       <div class="mr-auto">
         <p class="font-medium text-highlighted">
-          {{ entry.prediction ? 'Higher estimated risk' : 'Lower estimated risk' }}<template v-if="entry.probability !== undefined">: {{ formatPercent(entry.probability) }}</template>
+          {{ entry.prediction ? model.higherLabel : model.lowerLabel }}<template v-if="entry.probability !== undefined">: {{ formatPercent(entry.probability) }}</template>
         </p>
         <p class="text-sm text-muted">
-          {{ date }}
+          {{ model.name }} · {{ date }}
         </p>
       </div>
       <UButton
@@ -31,12 +32,12 @@ const date = computed(() => new Date(props.entry.date).toLocaleString('en-US', {
       />
     </div>
     <dl class="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
-      <div v-for="field in healthFields" :key="field.name">
+      <div v-for="field in fieldsOf(model)" :key="field.name">
         <dt class="text-muted">
           {{ field.label }}
         </dt>
         <dd class="text-default tabular-nums">
-          {{ entry[field.name] === undefined ? 'Not given' : [entry[field.name], field.unit].filter(Boolean).join(' ') }}
+          {{ formatValue(field, entry[field.name]) }}
         </dd>
       </div>
     </dl>

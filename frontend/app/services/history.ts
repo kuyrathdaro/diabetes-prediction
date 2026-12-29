@@ -26,7 +26,7 @@ async function withHistory<T>(run: (db: Awaited<ReturnType<typeof openHistory>>)
 export const listHistory = () =>
   withHistory(db => db.getAll(STORE_NAME) as Promise<HistoryEntry[]>)
 
-export const addHistory = (entry: Omit<HistoryEntry, 'id'>) =>
+export const addHistory = (entry: Record<string, unknown>) =>
   withHistory(db => db.add(STORE_NAME, entry))
 
 export const deleteHistory = (id: number) =>

@@ -37,6 +37,7 @@ def make_prediction(model, scaler, input_data: DiabetesInput):
         "input": data_dict,
         "prediction": int(model.predict(scaled_input)[0]),
         "probability": round(float(model.predict_proba(scaled_input)[0][1]), 4),
+        "cutoff": 0.5,
         "factors": explain_prediction(model, scaled_input[0], data_dict),
     }
 

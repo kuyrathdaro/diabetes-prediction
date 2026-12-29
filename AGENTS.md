@@ -4,24 +4,25 @@ Shared instructions for every AI coding agent. `CLAUDE.md` and `GEMINI.md` impor
 
 ## Project
 
-A web app that estimates diabetes risk from eight health values. It is educational, not a medical device.
+A web app that estimates diabetes risk in two ways: `lab` (Pima study, eight health values) and `survey` (CDC BRFSS 2015, nine questions without a blood test). It is educational, not a medical device.
 
 - `backend/`: FastAPI and scikit-learn (logistic regression), Python 3.14
   - `app/main.py`: app, CORS and routers
-  - `app/api/v1/`: `POST /predict-diabetes`
+  - `app/api/v1/`: `POST /predict-diabetes` (lab) and `POST /predict-diabetes/survey`
   - `app/train.py`: training command, deliberately not an API route
-  - `app/core/model.py`: training, loading and prediction
+  - `app/core/model.py`: lab model
+  - `app/core/survey.py`: survey model
   - `app/core/config.py`: file paths and feature order
-  - `app/schemas/diabetes.py`: request schema (snake_case aliases)
+  - `app/schemas/`: request schemas (`diabetes.py` for lab, `survey.py`)
 - `frontend/`: Nuxt 4, Nuxt UI 4, Pinia and TypeScript, Node 24 LTS
-  - `app/utils/fields.ts`: the eight fields, with labels, units, limits and validation
-  - `app/components/`: form, result, factor chart and history card
+  - `app/utils/models.ts`: both models, with their fields, labels, limits, wording and validation
+  - `app/components/`: model picker, form, result, factor chart and history card
   - `app/stores/diabetes.ts`: prediction and history state
   - `app/services/`: API call and IndexedDB storage
 
 ## Run
 
-The dataset and trained model are git-ignored. Download the PIMA dataset (link in `README.md`) to `backend/data/diabetes.csv` first.
+The datasets and trained models are git-ignored. Download both datasets first, as described in `README.md`.
 
 Backend, from `backend/` because file paths are relative to it:
 
@@ -49,7 +50,7 @@ Set `NUXT_PUBLIC_API_BASE` to point the frontend at another backend, and `ALLOWE
 cd backend && python -m pytest
 ```
 
-Tests need a trained model. There are no frontend tests: build it and check the page at desktop and phone widths.
+Tests need both trained models. There are no frontend tests: build it and check the page at desktop and phone widths.
 
 Check dependencies for known vulnerabilities:
 
@@ -60,7 +61,8 @@ cd backend && pipx run pip-audit -r requirements.txt
 
 ## Conventions
 
-- Keep the feature names in `config.py`, the schema and `fields.ts` in step, and the value limits in the last two.
+- Keep field names and value limits in step between the schemas and `models.ts`, and the lab feature names in `config.py` too.
+- The survey model's cut-off is the survey average (14%), because a 50% cut-off would miss most cases. Its target includes prediabetes.
 - Never return exception text from the API. Log it instead.
 - Skin thickness and insulin are optional. When missing, the model gets 0, as in the training data.
 - API responses use `{ "message": ..., "data": ... }` through `api_response`.

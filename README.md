@@ -1,6 +1,6 @@
 # Diabetes Prediction
 
-A full-stack web application for predicting diabetes using the PIMA Diabetes Dataset.  
+A full-stack web application for estimating diabetes risk, using the PIMA Diabetes Dataset or answers from a CDC health survey.  
 This project features a FastAPI backend for machine learning inference and a Nuxt 4 frontend with IndexedDB-powered history, modern UI, and responsive design.
 
 ![Screenshot](assets/screenshot.png)
@@ -10,7 +10,7 @@ This project features a FastAPI backend for machine learning inference and a Nux
 ## Features
 
 - **Frontend (Nuxt 4 + Nuxt UI + Pinia)**
-  - User-friendly form for diabetes prediction input
+  - Two ways to estimate: with lab results, or with nine questions and no blood test
   - Shows the estimated risk as a percentage, and what raised or lowered it
   - History of predictions stored locally in IndexedDB (even after reload)
   - Works on phones and desktops, in light and dark mode
@@ -18,7 +18,7 @@ This project features a FastAPI backend for machine learning inference and a Nux
 
 - **Backend (FastAPI)**
   - REST API for diabetes prediction
-  - Uses a trained model on the PIMA Diabetes Dataset
+  - Two models: PIMA lab results, and the CDC Diabetes Health Indicators survey (2015)
   - Handles input validation and error reporting
 
 ---
@@ -42,15 +42,13 @@ This project features a FastAPI backend for machine learning inference and a Nux
 ---
 
 ## Dataset Setup
-1. Download the dataset:
-Visit the Kaggle page for the [PIMA Diabetes Dataset](https://www.kaggle.com/datasets/uciml/pima-indians-diabetes-database) and download the diabetes.csv file.
 
-1. Place the file:
-Copy diabetes.csv into the backend/data/ folder (create the folder if it doesn't exist):
+The app has two models, each with its own dataset. Save the files in `backend/data/`:
 
-```bash
-backend/data/diabetes.csv
-```
+| Model | Dataset | Save as |
+|---|---|---|
+| With lab results | [PIMA Diabetes Dataset](https://www.kaggle.com/datasets/uciml/pima-indians-diabetes-database) | `backend/data/diabetes.csv` |
+| Without a blood test | [CDC Diabetes Health Indicators](https://archive.ics.uci.edu/dataset/891/cdc+diabetes+health+indicators) ([direct download](https://archive.ics.uci.edu/static/public/891/data.csv)) | `backend/data/cdc_diabetes.csv` |
 
 ---
 
@@ -62,12 +60,12 @@ backend/data/diabetes.csv
     pip install -r requirements.txt
     ```
 
-2. **Train the model (first-time setup, and after scikit-learn updates):**
+2. **Train the models (first-time setup, and after scikit-learn updates):**
     ```bash
     python -m app.train
     ```
 
-    This needs `data/diabetes.csv` and saves the model to `models/`.
+    This trains every model whose dataset is present and saves it to `models/`. To train only one, add `lab` or `survey`.
 
 3. **Run FastAPI server:**
     ```bash
@@ -108,7 +106,7 @@ ALLOWED_ORIGINS=https://example.com uvicorn app.main:app
 ## Docker (Optional)
 
 - You can use the provided Dockerfiles to build and run both frontend and backend containers.
-- Train the model once with `docker compose run --rm backend python -m app.train`.
+- Train the models once with `docker compose run --rm backend python -m app.train`.
 - Make sure to check `.dockerignore` files for optimized builds.
 
 ---
@@ -141,7 +139,7 @@ diabetes-prediction/
 ## Customization
 
 - **Model:** Replace or retrain the ML model in the backend as needed.
-- **UI:** Adjust Nuxt UI components, and the fields in `app/utils/fields.ts`, to fit your data.
+- **UI:** Adjust Nuxt UI components, and the fields in `app/utils/models.ts`, to fit your data.
 - **Persistence:** IndexedDB is used for local history; you can extend this for user accounts or remote storage.
 
 ---
@@ -163,6 +161,7 @@ Always consult a qualified healthcare professional for medical advice.
 ## Acknowledgements
 
 - [PIMA Diabetes Dataset](https://www.kaggle.com/datasets/uciml/pima-indians-diabetes-database)
+- [CDC Diabetes Health Indicators](https://doi.org/10.24432/C53919)
 - [FastAPI](https://fastapi.tiangolo.com/)
 - [Nuxt 4](https://nuxt.com/)
 - [Nuxt UI](https://ui.nuxt.com/)

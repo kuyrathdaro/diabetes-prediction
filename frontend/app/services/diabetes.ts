@@ -1,8 +1,8 @@
 import type { HealthValues, PredictionResponse, PredictionResult } from '~/types/diabetes'
 
-export async function predictDiabetes(values: HealthValues): Promise<PredictionResult> {
+export async function predictDiabetes(endpoint: string, values: HealthValues): Promise<PredictionResult> {
   const { apiBase } = useRuntimeConfig().public
-  const response = await $fetch<PredictionResponse>('/predict-diabetes', {
+  const response = await $fetch<PredictionResponse>(endpoint, {
     baseURL: apiBase,
     method: 'POST',
     body: values,

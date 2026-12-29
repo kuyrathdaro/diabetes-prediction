@@ -8,6 +8,7 @@
 - [x] Redesign the interface: grouped form, risk percentage, contributing factors, history cards, dark mode
 - [x] Fix blocked decimals, lost history, hidden errors, failing tests, the lockfile, the Docker API setting and the privacy page
 - [x] Secure the API: training is a command, value limits, allowed origins, no internal error text
+- [x] Add a second model from the CDC survey, with its own form and no blood test
 
 ## Proposed, awaiting the owner's approval
 

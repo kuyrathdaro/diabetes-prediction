@@ -8,6 +8,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 - AGENTS.md, CLAUDE.md, GEMINI.md and PLAN.md
+- A second way to estimate risk: nine questions without a blood test, using the CDC Diabetes Health Indicators survey. Train it with `python -m app.train`
 - Risk percentage and contributing factors in the API and the interface
 - Dark mode, an example button, and deleting single history entries
 
