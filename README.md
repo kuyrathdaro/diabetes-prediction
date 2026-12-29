@@ -84,6 +84,8 @@ The app has two models, each with its own dataset. Save the files in `backend/da
 ALLOWED_ORIGINS=https://example.com uvicorn app.main:app
 ```
 
+`GET /health` says whether the server is running, and which model versions are loaded. Hosting services can use it as a health check.
+
 `ADMIN_PASSWORD` turns on the admin page. Without it, the page can't be used.
 
 ---
@@ -171,7 +173,9 @@ Accuracy alone is misleading for the survey: always answering "no" would score 8
 diabetes-prediction/
 ├── backend/
 │   ├── app/            # Web API: routes, request checks, settings
-│   ├── ml/             # Models: one file each, plus shared training, evaluation and prediction
+│   ├── ml/             # Models: one file each
+│   │   ├── training/   # Trains and evaluates them
+│   │   └── inference/  # Loads the live version, predicts and explains
 │   ├── data/           # Datasets (not in git)
 │   ├── models/         # Trained models and their training records (not in git)
 │   ├── notebooks/      # Early exploration

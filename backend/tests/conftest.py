@@ -11,7 +11,7 @@ import pytest
 from ml import config
 from ml.lab import LAB
 from ml.survey import SURVEY
-from ml.train import train
+from ml.training.train import train
 
 
 def draw_outcomes(rng, score):

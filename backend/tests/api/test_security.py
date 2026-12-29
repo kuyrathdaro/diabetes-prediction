@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from ml import artifacts
+from ml.inference import loader
 from tests.people import LAB_PATIENT, SURVEY_PERSON
 
 client = TestClient(app)
@@ -56,6 +57,7 @@ def test_only_known_sites_may_call_the_api(origin, allowed):
     (RuntimeError("/secret/path"), 500),
 ])
 def test_errors_hide_internal_details(monkeypatch, error, status, path, body):
+    monkeypatch.setattr(loader, "_loaded", {})
     monkeypatch.setattr(artifacts, "load", fail_with(error))
     response = client.post(path, json=body)
     assert response.status_code == status

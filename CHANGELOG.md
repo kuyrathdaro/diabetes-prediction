@@ -7,6 +7,8 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- `GET /health`, and a Docker health check that uses it
+- Each estimate says which model version made it (`model_version`)
 - Admin page at `/admin` to train models, compare versions and switch between them. Set `ADMIN_PASSWORD` to turn it on
 - Gradient boosting as a second algorithm, from the admin page or with `--algorithm boosting`. Logistic regression stays the default
 - The admin can turn either way of estimating on or off for visitors
@@ -17,6 +19,8 @@ All notable changes to this project will be documented in this file.
 - Dark mode, an example button, and deleting single history entries
 
 ### Changed
+- Models are loaded once and kept in memory instead of read from disk for every prediction
+- Model code is split into `ml/training/` and `ml/inference/`. The commands stay the same
 - Model code moved from `app/` to `ml/`. Train with `python -m ml.train` instead of `python -m app.train`, and retrain once because each training is now saved as a version in `models/<name>/versions/`
 - Tests no longer need the datasets or trained models
 - Redesigned interface
@@ -30,6 +34,7 @@ All notable changes to this project will be documented in this file.
 - The API rejects out-of-range values and no longer returns internal error text
 
 ### Fixed
+- With gradient boosting live, estimates took seconds while a model was training
 - Decimal values such as a BMI of 33.6 could not be submitted
 - A prediction made after reloading the page erased earlier history
 - The history page cut off the prediction and overflowed on phones

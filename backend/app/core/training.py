@@ -3,7 +3,7 @@ import logging
 from threading import Lock, Thread
 
 from ml.base import ModelSpec
-from ml.train import train
+from ml.training.train import train
 
 logger = logging.getLogger(__name__)
 

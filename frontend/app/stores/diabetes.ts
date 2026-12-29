@@ -63,6 +63,7 @@ export const useDiabetesStore = defineStore('diabetes', () => {
     await changeHistory(() => addHistory({
       ...input,
       model: id,
+      model_version: result.model_version,
       prediction: result.prediction === 1,
       probability: result.probability,
       date: new Date().toISOString(),

@@ -7,13 +7,14 @@ Shared instructions for every AI coding agent. `CLAUDE.md` and `GEMINI.md` impor
 A web app that estimates diabetes risk in two ways: `lab` (Pima study, eight health values) and `survey` (CDC BRFSS 2015, nine questions without a blood test). It is educational, not a medical device.
 
 - `backend/`: Python 3.14
-  - `app/`: FastAPI web API only. Routes in `app/api/v1/predict.py`: `POST /predict-diabetes` (lab) and `POST /predict-diabetes/survey`. `GET /models` lists what visitors can use. Admin routes in `app/api/v1/admin.py`, with login in `app/core/auth.py` and background training in `app/core/training.py`. `app/core/visibility.py` turns models on or off for visitors, saved in `models/settings.json`. Request schemas in `app/schemas/`
+  - `app/`: FastAPI web API only. Routes in `app/api/v1/predict.py`: `POST /predict-diabetes` (lab) and `POST /predict-diabetes/survey`. `GET /models` lists what visitors can use. `GET /health` says which versions are loaded. Admin routes in `app/api/v1/admin.py`, with login in `app/core/auth.py` and background training in `app/core/training.py`. `app/core/visibility.py` turns models on or off for visitors, saved in `models/settings.json`. Request schemas in `app/schemas/`
   - `ml/`: scikit-learn models. Must not import from `app/`
     - `lab.py`, `survey.py`: what is specific to each model, as a `ModelSpec`
     - `boosting.py`: gradient boosting, the alternative to each model's logistic regression
-    - `explain.py`: what moved an estimate. Weights for logistic regression, exact Shapley values for anything else
     - `registry.py`: the list of models
-    - `train.py`, `evaluate.py`, `predict.py`: shared by all models
+    - `training/`: trains and evaluates any model
+    - `inference/`: `loader.py` keeps the live versions in memory, `predict.py` makes the estimate, `explain.py` says what moved it (weights for logistic regression, exact Shapley values for anything else)
+    - `train.py`, `evaluate.py`: only the commands
     - `artifacts.py`: saves versions in `models/<name>/versions/<version>/`; `models/<name>/live.json` names the one that makes predictions
   - `tests/api/`, `tests/ml/`: tests, on made-up data from `tests/conftest.py`
 - `frontend/`: Nuxt 4, Nuxt UI 4, Pinia and TypeScript, Node 24 LTS
@@ -71,6 +72,9 @@ cd backend && pipx run pip-audit -r requirements.txt
 - Training from the admin page never goes live by itself, except the first version. `python -m ml.train` does.
 - `python -m ml.train` uses logistic regression unless told otherwise, even when the live version uses another algorithm.
 - Admin sessions live in memory, so the API runs with one worker.
+- Get the live model through `ml.inference.loader`, never from disk on each request.
+- Predictions use one core (`ml/inference/predict.py`), because training runs in the same process and would otherwise block them.
+- `training/` and `inference/` must not import from each other.
 - When a model changes, report its recall and precision before and after, not only its accuracy.
 - The survey model's cut-off is the survey average (14%), because a 50% cut-off would miss most cases. Its target includes prediabetes.
 - Never return exception text from the API. Log it instead.

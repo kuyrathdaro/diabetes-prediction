@@ -77,9 +77,6 @@ def set_live(name: str, version: str):
     os.replace(temporary, _live_file(name))
 
 
-def load(name: str) -> TrainedModel:
-    """Loads the live version. Raises FileNotFoundError when there is none."""
-    version = live_version(name)
-    if version is None:
-        raise FileNotFoundError(f"The {name} model has no live version")
+def load(name: str, version: str) -> TrainedModel:
+    """Reads a saved version from disk. Predictions use ml.inference.loader, which keeps it in memory."""
     return TrainedModel(**joblib.load(_versions_dir(name) / version / "model.joblib"))

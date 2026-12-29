@@ -8,7 +8,7 @@ from app.schemas.lab import LabInput
 from app.schemas.survey import SurveyInput
 from app.utils.response import api_response
 from ml.lab import LAB
-from ml.predict import predict
+from ml.inference.predict import predict
 from ml.survey import SURVEY
 
 logger = logging.getLogger(__name__)
