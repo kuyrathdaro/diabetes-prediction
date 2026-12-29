@@ -57,6 +57,7 @@ dmypy.json
 *.hdf5
 
 # Model files
+models/*/
 *.pkl
 *.joblib
 *.pt

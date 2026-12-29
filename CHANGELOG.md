@@ -8,18 +8,21 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 - AGENTS.md, CLAUDE.md, GEMINI.md and PLAN.md
-- A second way to estimate risk: nine questions without a blood test, using the CDC Diabetes Health Indicators survey. Train it with `python -m app.train`
+- A second way to estimate risk: nine questions without a blood test, using the CDC Diabetes Health Indicators survey. Train it with `python -m ml.train`
+- `python -m ml.evaluate` measures recall, precision and accuracy with cross-validation. Training records the same numbers in `metadata.json`
 - Risk percentage and contributing factors in the API and the interface
 - Dark mode, an example button, and deleting single history entries
 
 ### Changed
+- Model code moved from `app/` to `ml/`. Train with `python -m ml.train` instead of `python -m app.train`, and retrain once because models are now saved in `models/<name>/`
+- Tests no longer need the datasets or trained models
 - Redesigned interface
 - Frontend moved to Nuxt 4 and Node 24, which clears 60 known vulnerabilities in the old packages
 - Skin thickness and insulin are optional
 - Backend moved to Python 3.14 with current stable, pinned dependencies. Retrain any existing model: files saved by an older scikit-learn may not load correctly
 
 ### Security
-- Removed the public `/train-model` endpoint. Train with `python -m app.train` instead
+- Removed the public `/train-model` endpoint. Train with `python -m ml.train` instead
 - The API only accepts browser requests from `ALLOWED_ORIGINS` (default `http://localhost:3000`)
 - The API rejects out-of-range values and no longer returns internal error text
 

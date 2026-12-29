@@ -1,0 +1,59 @@
+"""Survey model: CDC Diabetes Health Indicators (BRFSS 2015), nine questions without a blood test.
+
+The target includes prediabetes.
+"""
+import numpy as np
+from sklearn.compose import ColumnTransformer
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import OneHotEncoder, SplineTransformer
+
+from ml.base import ModelSpec
+
+COLUMNS = {
+    "Age": "age",
+    "Sex": "sex",
+    "BMI": "bmi",
+    "GenHlth": "general_health",
+    "HighBP": "high_blood_pressure",
+    "HighChol": "high_cholesterol",
+    "HeartDiseaseorAttack": "heart_disease",
+    "DiffWalk": "difficulty_walking",
+    "PhysActivity": "physical_activity",
+}
+# Risk rises unevenly with BMI, and levels off above the last value.
+BMI_KNOTS = np.array([[18], [22], [25], [30], [35], [40], [50]])
+
+
+def build():
+    encoder = ColumnTransformer(
+        [
+            ("bmi", SplineTransformer(degree=1, knots=BMI_KNOTS, extrapolation="constant", include_bias=False), ["BMI"]),
+            ("groups", OneHotEncoder(drop="first", sparse_output=False), ["GenHlth", "Age"]),
+        ],
+        remainder="passthrough",
+    )
+    return make_pipeline(encoder, LogisticRegression(max_iter=2000))
+
+
+def age_group(age: int) -> int:
+    """The survey's groups: 1 = 18-24, 2 = 25-29, then 5-year steps up to 13 = 80 or older."""
+    return 1 if age < 25 else min((age - 25) // 5 + 2, 13)
+
+
+def encode(values):
+    coded = {**values, "age": age_group(values["age"]), "sex": values["sex"] == "male"}
+    return {column: float(coded[field]) for column, field in COLUMNS.items()}
+
+
+SURVEY = ModelSpec(
+    name="survey",
+    dataset="cdc_diabetes.csv",
+    target="Diabetes_binary",
+    columns=COLUMNS,
+    build=build,
+    encode=encode,
+    # Only 14% of the survey has diabetes, so a 50% cut-off would miss most cases.
+    # Estimates above the survey average count as higher risk.
+    choose_cutoff=lambda targets: float(targets.mean()),
+)

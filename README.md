@@ -62,10 +62,10 @@ The app has two models, each with its own dataset. Save the files in `backend/da
 
 2. **Train the models (first-time setup, and after scikit-learn updates):**
     ```bash
-    python -m app.train
+    python -m ml.train
     ```
 
-    This trains every model whose dataset is present and saves it to `models/`. To train only one, add `lab` or `survey`.
+    This trains every model whose dataset is present and saves it to `models/`, with a `metadata.json` that records the date, dataset and accuracy. To train only one, add `lab` or `survey`.
 
 3. **Run FastAPI server:**
     ```bash
@@ -82,6 +82,24 @@ The app has two models, each with its own dataset. Save the files in `backend/da
 ```bash
 ALLOWED_ORIGINS=https://example.com uvicorn app.main:app
 ```
+
+---
+
+## Model Accuracy
+
+Check how good the models are on people they have not seen (5-fold cross-validation):
+
+```bash
+cd backend
+python -m ml.evaluate
+```
+
+| Model | Cases found (recall) | Flagged people who have diabetes (precision) | Accuracy | ROC AUC |
+|---|---|---|---|---|
+| With lab results | 57.5% | 72.5% | 77.5% | 0.834 |
+| Without a blood test | 77.2% | 30.8% | 72.7% | 0.823 |
+
+Accuracy alone is misleading for the survey: always answering "no" would score 86%, and find nobody.
 
 ---
 
@@ -106,7 +124,7 @@ ALLOWED_ORIGINS=https://example.com uvicorn app.main:app
 ## Docker (Optional)
 
 - You can use the provided Dockerfiles to build and run both frontend and backend containers.
-- Train the models once with `docker compose run --rm backend python -m app.train`.
+- Train the models once with `docker compose run --rm backend python -m ml.train`.
 - Make sure to check `.dockerignore` files for optimized builds.
 
 ---
@@ -125,13 +143,14 @@ ALLOWED_ORIGINS=https://example.com uvicorn app.main:app
 
 ```
 diabetes-prediction/
-├── backend/         # FastAPI backend
-│   ├── app/main.py
-│   └── ...
-├── frontend/        # Nuxt 4 frontend
-│   ├── app/         # components, pages, stores
-│   └── ...
-└── README.md
+├── backend/
+│   ├── app/            # Web API: routes, request checks, settings
+│   ├── ml/             # Models: one file each, plus shared training, evaluation and prediction
+│   ├── data/           # Datasets (not in git)
+│   ├── models/         # Trained models and their training records (not in git)
+│   ├── notebooks/      # Early exploration
+│   └── tests/          # api/ and ml/
+└── frontend/           # Nuxt 4 app: components, pages, stores
 ```
 
 ---

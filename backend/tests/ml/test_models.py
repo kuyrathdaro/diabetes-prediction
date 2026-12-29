@@ -1,0 +1,47 @@
+import json
+
+import pytest
+
+from ml import artifacts
+from ml.data import load_dataset
+from ml.evaluate import cross_validate
+from ml.lab import LAB
+from ml.predict import predict
+from ml.registry import MODELS
+from ml.survey import SURVEY, age_group
+from tests.people import LAB_PATIENT
+
+
+@pytest.mark.parametrize("age, group", [
+    (18, 1), (24, 1), (25, 2), (29, 2), (30, 3), (64, 9), (65, 10), (79, 12), (80, 13), (120, 13),
+])
+def test_ages_map_to_the_survey_groups(age, group):
+    assert age_group(age) == group
+
+
+def test_unmeasured_values_are_scored_as_zero():
+    missing = predict(LAB, {**LAB_PATIENT, "skin_thickness": None, "insulin": None})
+    zero = predict(LAB, {**LAB_PATIENT, "skin_thickness": 0, "insulin": 0})
+    assert missing["probability"] == zero["probability"]
+
+
+@pytest.mark.parametrize("spec", MODELS.values(), ids=MODELS)
+def test_evaluation_finds_the_pattern_in_the_data(spec):
+    metrics = cross_validate(spec, *load_dataset(spec))
+    assert set(metrics) == {"recall", "precision", "accuracy", "roc_auc"}
+    assert 0.7 < metrics["roc_auc"] < 1
+
+
+@pytest.mark.parametrize("spec", MODELS.values(), ids=MODELS)
+def test_training_records_how_the_model_was_made(spec):
+    metadata = json.loads((artifacts.model_dir(spec.name) / "metadata.json").read_text())
+    X, y = load_dataset(spec)
+    assert metadata["rows"] == len(y)
+    assert len(metadata["dataset_sha256"]) == 64
+    assert metadata["metrics"] == cross_validate(spec, X, y)
+    assert metadata["cutoff"] == artifacts.load(spec.name).cutoff
+
+
+def test_survey_cutoff_is_the_average():
+    _, y = load_dataset(SURVEY)
+    assert artifacts.load("survey").cutoff == pytest.approx(y.mean())

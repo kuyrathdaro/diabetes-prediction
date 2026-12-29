@@ -9,6 +9,7 @@
 - [x] Fix blocked decimals, lost history, hidden errors, failing tests, the lockfile, the Docker API setting and the privacy page
 - [x] Secure the API: training is a command, value limits, allowed origins, no internal error text
 - [x] Add a second model from the CDC survey, with its own form and no blood test
+- [x] Separate the web API from the model code, with repeatable training and evaluation
 
 ## Proposed, awaiting the owner's approval
 
