@@ -43,7 +43,8 @@ async function showResult() {
           </h2>
           <UAlert v-if="store.session.error" color="error" variant="soft" icon="i-lucide-circle-x" title="No estimate" :description="store.session.error" />
           <template v-else-if="store.session.result && store.session.values">
-            <PredictionResult :model="store.model" :result="store.session.result" :values="store.session.values" />
+            <FindriscResult v-if="store.model.id === 'future'" :model="store.model" :values="store.session.values" />
+            <PredictionResult v-else :model="store.model" :result="store.session.result" :values="store.session.values" />
             <p v-if="store.historyError" class="mt-4 text-sm text-error">
               {{ store.historyError }}
             </p>

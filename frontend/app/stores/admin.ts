@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import type { AdminState, Algorithm } from '~/types/admin'
-import type { ModelId } from '~/types/diabetes'
+import type { ServerModelId } from '~/types/diabetes'
 
 const TOKEN_KEY = 'admin-token'
 const POLL_MS = 2000
@@ -83,17 +83,17 @@ export const useAdminStore = defineStore('admin', () => {
     error.value = null
   }
 
-  const train = (model: ModelId, algorithm: Algorithm) => attempt(async () => {
+  const train = (model: ServerModelId, algorithm: Algorithm) => attempt(async () => {
     await call(`/models/${model}/train`, 'POST', { algorithm })
     await refresh()
   })
 
-  const makeLive = (model: ModelId, version: string) => attempt(async () => {
+  const makeLive = (model: ServerModelId, version: string) => attempt(async () => {
     await call(`/models/${model}/live`, 'POST', { version })
     await refresh()
   })
 
-  const setVisible = (model: ModelId, visible: boolean) => attempt(async () => {
+  const setVisible = (model: ServerModelId, visible: boolean) => attempt(async () => {
     await call(`/models/${model}/visible`, 'POST', { visible })
     await refresh()
   })

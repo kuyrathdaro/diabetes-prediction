@@ -20,6 +20,7 @@
 - [x] Accuracy by age and sex, for every version
 - [x] Compare survey estimates with people of the same age, to miss fewer young adults
 - [x] Train the survey model on NHANES, which includes people who have diabetes without knowing it, and ask about family
+- [x] Add the FINDRISC test, for the risk in the next 10 years
 
 ## Tried, not worth changing
 

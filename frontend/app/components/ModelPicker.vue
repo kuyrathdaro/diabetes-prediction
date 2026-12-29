@@ -14,6 +14,6 @@ const items = computed(() => modelList.filter(({ id }) => props.visible.includes
     :items="items"
     variant="card"
     legend="How do you want to estimate it?"
-    :ui="{ fieldset: 'grid gap-3 sm:grid-cols-2', legend: 'mb-3 font-medium text-highlighted' }"
+    :ui="{ fieldset: 'grid gap-3 md:grid-cols-3', legend: 'mb-3 font-medium text-highlighted' }"
   />
 </template>

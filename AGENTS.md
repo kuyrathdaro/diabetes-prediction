@@ -4,7 +4,7 @@ Shared instructions for every AI coding agent. `CLAUDE.md` and `GEMINI.md` impor
 
 ## Project
 
-A web app that estimates diabetes risk in two ways: `lab` (Pima study, eight health values) and `survey` (NHANES 2007 to 2018, ten questions without a blood test). It is educational, not a medical device.
+A web app that estimates diabetes risk with two models: `lab` (Pima study, eight health values) and `survey` (NHANES 2007 to 2018, ten questions without a blood test). A third option, `future`, is the FINDRISC test for the next 10 years. It is educational, not a medical device.
 
 - `backend/`: Python 3.14
   - `app/`: FastAPI web API only. Routes in `app/api/v1/predict.py`: `POST /predict-diabetes` (lab) and `POST /predict-diabetes/survey`. `GET /models` lists what visitors can use. `GET /health` says which versions are loaded. Admin routes in `app/api/v1/admin.py`, with login in `app/core/auth.py` and background training in `app/core/training.py`. Request schemas in `app/schemas/`
@@ -24,7 +24,8 @@ A web app that estimates diabetes risk in two ways: `lab` (Pima study, eight hea
     - `artifacts.py`: saves versions in `models/<name>/versions/<version>/`; the database lists them and names the live one
   - `tests/api/`, `tests/db/`, `tests/ml/`: tests, on made-up data from `ml/demo.py`
 - `frontend/`: Nuxt 4, Nuxt UI 4, Pinia and TypeScript, Node 24 LTS
-  - `app/utils/models.ts`: both models, with their fields, labels, limits, wording and validation
+  - `app/utils/models.ts`: both models and the 10-year test, with their fields, labels, limits, wording and validation
+  - `app/utils/findrisc.ts`: points and risk levels of the 10-year test, which runs in the browser only
   - `app/utils/bmi.ts`: units and formula of the BMI calculator
   - `app/components/`: model picker, form, BMI calculator, result, factor chart, "what if" sliders, history card and the parts of the admin page
   - `app/stores/diabetes.ts`: prediction and history state
@@ -99,6 +100,7 @@ cd backend && pipx run pip-audit -r requirements.txt
 - `training/` and `inference/` must not import from each other.
 - When a model changes, report its recall and precision before and after, not only its accuracy.
 - The lab model's cut-off is 35%, chosen by the owner to miss fewer cases. A version keeps the cut-off it was trained with.
+- The 10-year test (FINDRISC) copies published points and risks. Never tune them. It isn't a model on the server: no route, no versions, no switch on the admin page, and its answers are never sent.
 - Only BMI and glucose have a "what if" slider (`whatIf` in `models.ts`). In the real models, a higher blood pressure or insulin lowers the risk and exercise hardly matters, so sliders for those would mislead people. The BMI slider stops at 18.5, so it never rewards being underweight. With gradient boosting, the lab estimate can still dip here and there while a slider rises.
 - "What if" requests send `?what_if=true`. They are never counted or saved to the history.
 - Accuracy is also split by age, and by sex for the survey (`groups` in each `ModelSpec`), and saved as counts with each version. Weakest group: under 35 in the survey model.

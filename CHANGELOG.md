@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- A third way to estimate: the risk of getting type 2 diabetes in the next 10 years, with the published FINDRISC points. It runs in the browser, so the answers never reach the server
 - Diagrams in the README of the parts, the path from the form to the result, and training
 - Accuracy by age and sex, on the admin page and in `python -m ml.evaluate`. Versions trained before this don't have it
 - BMI calculator in both forms, from height and weight in metric or US units

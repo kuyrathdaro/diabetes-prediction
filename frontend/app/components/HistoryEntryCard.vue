@@ -17,7 +17,7 @@ const date = computed(() => new Date(props.entry.date).toLocaleString('en-US', {
       />
       <div class="mr-auto">
         <p class="font-medium text-highlighted">
-          {{ riskLabel(model, entry.prediction, entry.high_for_age) }}<template v-if="entry.probability !== undefined">: {{ formatPercent(entry.probability) }}</template>
+          {{ historyLabel(model, entry) }}<template v-if="entry.probability !== undefined">: {{ formatPercent(entry.probability) }}</template>
         </p>
         <p class="text-sm text-muted">
           {{ model.name }} · {{ date }}<template v-if="entry.demo"> · Demo, made-up data</template>

@@ -85,7 +85,8 @@ test('turns a way of estimating off for visitors', async ({ page, context }) => 
     await estimate(visitor)
     await expect(visitor.getByText('This option is turned off right now')).toBeVisible()
     await open(visitor)
-    await expect(visitor.getByText('How do you want to estimate it?')).toHaveCount(0)
+    await expect(visitor.getByText('With lab results')).toHaveCount(0)
+    await expect(visitor.getByRole('radio', { name: 'Without a blood test' })).toBeChecked()
     await estimateExample(visitor)
     await expect(visitor.getByText('survey average')).toBeVisible()
 

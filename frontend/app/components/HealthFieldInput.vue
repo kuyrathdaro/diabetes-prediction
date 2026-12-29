@@ -5,9 +5,9 @@ const value = defineModel<any>()
 </script>
 
 <template>
-  <!-- Long lists open in a menu; short ones stay visible. -->
+  <!-- Long lists and labels open in a menu; short ones stay visible. -->
   <USelect
-    v-if="field.type === 'choice' && field.options.length > 3"
+    v-if="field.type === 'choice' && (field.menu || field.options.length > 3)"
     v-model="value"
     :items="field.options"
     placeholder="Choose"

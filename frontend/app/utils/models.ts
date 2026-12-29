@@ -1,5 +1,5 @@
 import * as z from 'zod'
-import type { HealthValues, ModelId } from '~/types/diabetes'
+import type { HealthValues, HistoryEntry, ModelId, PredictionResult } from '~/types/diabetes'
 
 interface BaseField {
   name: string
@@ -22,6 +22,8 @@ export interface NumberField extends BaseField {
 export interface ChoiceField extends BaseField {
   type: 'choice'
   options: { label: string, value: number | string | boolean }[]
+  /** Opens in a menu, for long labels. */
+  menu?: boolean
 }
 
 export type HealthField = NumberField | ChoiceField
@@ -32,9 +34,11 @@ export interface FieldGroup {
   fields: HealthField[]
 }
 
-export interface PredictionModel {
+/** Either the server makes the estimate, or the browser does. */
+type Estimator = { endpoint: string, calculate?: never } | { endpoint?: never, calculate: (values: HealthValues) => PredictionResult }
+
+export type PredictionModel = Estimator & {
   id: ModelId
-  endpoint: string
   name: string
   icon: string
   /** One line in the model picker. */
@@ -148,7 +152,7 @@ export const models: Record<ModelId, PredictionModel> = {
             hint: 'How you would rate it overall',
             options: ['Excellent', 'Very good', 'Good', 'Fair', 'Poor'].map((label, index) => ({ label, value: index + 1 })),
           },
-          { type: 'choice', name: 'physical_activity', label: 'Physically active', hint: 'Any exercise in the past 30 days, outside work', options: yesNo },
+          { type: 'choice', name: 'physical_activity', label: 'Physically active', hint: 'Sport or exercise for 10 minutes or more in a normal week, outside work', options: yesNo },
           { type: 'choice', name: 'difficulty_walking', label: 'Difficulty walking', hint: 'Serious difficulty walking or climbing stairs', options: yesNo },
         ],
       },
@@ -163,6 +167,68 @@ export const models: Record<ModelId, PredictionModel> = {
       },
     ],
   },
+  future: {
+    id: 'future',
+    calculate: calculateFindrisc,
+    name: 'In the next 10 years',
+    icon: 'i-lucide-calendar-clock',
+    summary: 'Nine questions. Finnish test, for people without diabetes.',
+    higherLabel: 'Raised risk in 10 years',
+    lowerLabel: 'Low risk in 10 years',
+    meaning: percent => `About ${percent} of people with a score like this get type 2 diabetes within 10 years.`,
+    cutoffLabel: percent => `${percent} moderate risk`,
+    example: {
+      age: 52,
+      sex: 'female',
+      bmi: 28.4,
+      waist: 91,
+      daily_activity: false,
+      daily_vegetables: true,
+      blood_pressure_medicine: false,
+      high_blood_sugar: false,
+      relatives: 'close',
+    },
+    groups: [
+      {
+        title: 'About you',
+        icon: 'i-lucide-user',
+        fields: [
+          { type: 'number', name: 'age', label: 'Age', unit: 'years', hint: 'The study followed ages 35 to 64', min: 18, max: 120 },
+          { type: 'choice', name: 'sex', label: 'Sex', options: [{ label: 'Female', value: 'female' }, { label: 'Male', value: 'male' }] },
+          { type: 'number', name: 'bmi', label: 'BMI', unit: 'kg/m²', hint: 'Healthy range: 18.5 to 24.9', min: 12, max: 80, decimals: true },
+          { type: 'number', name: 'waist', label: 'Waist', unit: 'cm', hint: 'Below the ribs, level with the navel. 1 inch is 2.54 cm', min: 40, max: 250, decimals: true },
+        ],
+      },
+      {
+        title: 'Your habits',
+        icon: 'i-lucide-salad',
+        fields: [
+          { type: 'choice', name: 'daily_activity', label: 'Active 30 minutes a day', hint: 'Work and daily routine count too', options: yesNo },
+          { type: 'choice', name: 'daily_vegetables', label: 'Vegetables or fruit daily', hint: 'Berries count too', options: yesNo },
+        ],
+      },
+      {
+        title: 'Your health and family',
+        icon: 'i-lucide-heart-pulse',
+        fields: [
+          { type: 'choice', name: 'blood_pressure_medicine', label: 'Blood pressure medicine', hint: 'Ever taken regularly', options: yesNo },
+          { type: 'choice', name: 'high_blood_sugar', label: 'High blood sugar', hint: 'Ever found, such as in a check-up, an illness or pregnancy', options: yesNo },
+          {
+            type: 'choice',
+            name: 'relatives',
+            label: 'Relatives with diabetes',
+            hint: 'Type 1 or 2. Choose the closest one',
+            menu: true,
+            options: [
+              { label: 'None', value: 'none' },
+              { label: 'Grandparent, aunt, uncle or cousin', value: 'distant' },
+              { label: 'Parent, brother, sister or child', value: 'close' },
+            ],
+          },
+        ],
+      },
+    ],
+  },
 }
 
 /**
@@ -173,7 +239,12 @@ const phoneSurvey: PredictionModel = {
   ...models.survey,
   summary: 'Nine questions. CDC phone survey of 253,680 US adults.',
   meaning: percent => `In the survey, about ${percent} of people with answers like these reported diabetes or prediabetes.`,
-  groups: models.survey.groups.map(group => ({ ...group, fields: group.fields.filter(field => field.name !== 'family_history') })),
+  groups: models.survey.groups.map(group => ({
+    ...group,
+    fields: group.fields
+      .filter(field => field.name !== 'family_history')
+      .map(field => (field.name === 'physical_activity' ? { ...field, hint: 'Any exercise in the past 30 days, outside work' } : field)),
+  })),
 }
 
 /** The form that fits the data behind the live version. */
@@ -210,6 +281,11 @@ export function formatValue(field: HealthField, value: unknown) {
   return field.unit ? `${value} ${field.unit}` : String(value)
 }
 
+export function historyLabel(model: PredictionModel, entry: HistoryEntry) {
+  if (model.id === 'future') return `${findrisc(entry).level.label} in the next 10 years`
+  return riskLabel(model, entry.prediction, entry.high_for_age)
+}
+
 export function riskLabel(model: PredictionModel, higher: boolean, highForAge = false) {
   if (highForAge) return 'High for your age'
   return higher ? model.higherLabel : model.lowerLabel
@@ -219,7 +295,8 @@ export function riskLabel(model: PredictionModel, higher: boolean, highForAge = 
 export function compareWithAge(probability: number, average: number) {
   const times = probability / average
   const shown = `(${formatPercent(average)})`
-  if (times >= 1.2) return `That is ${times.toFixed(1).replace('.0', '')} times the average for your age ${shown}.`
+  // Rounded down, so just under twice the average, which isn't flagged, never reads as twice.
+  if (times >= 1.2) return `That is ${Math.floor(times * 10) / 10} times the average for your age ${shown}.`
   if (times <= 0.8) return `That is below the average for your age ${shown}.`
   return `That is close to the average for your age ${shown}.`
 }

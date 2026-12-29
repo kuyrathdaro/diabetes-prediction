@@ -17,12 +17,12 @@ const newSession = (): Session => ({ draft: {}, values: null, result: null, load
 
 export const useDiabetesStore = defineStore('diabetes', () => {
   const modelId = ref<ModelId>('lab')
-  /** The models on offer. Both, until the server says otherwise. */
+  /** The models on offer. All, until the server says otherwise. */
   const visible = ref<ModelId[]>(modelList.map(model => model.id))
   /** Whether the server runs on made-up data. */
   const demo = ref(false)
   // Each model keeps its own answers and result when the user switches.
-  const sessions = ref<Record<ModelId, Session>>({ lab: newSession(), survey: newSession() })
+  const sessions = ref<Record<ModelId, Session>>({ lab: newSession(), survey: newSession(), future: newSession() })
   const historyError = ref<string | null>(null)
   const history = ref<HistoryEntry[]>([])
 
@@ -41,7 +41,7 @@ export const useDiabetesStore = defineStore('diabetes', () => {
       if (!names.includes(modelId.value)) modelId.value = names[0]!
     }
     catch (cause) {
-      // Keep showing both. The server still refuses a model that is off.
+      // Keep showing all. The server still refuses a model that is off.
       console.error('Loading the options failed:', cause)
     }
   }
@@ -52,7 +52,8 @@ export const useDiabetesStore = defineStore('diabetes', () => {
     target.error = null
     let result: PredictionResult
     try {
-      result = await predictDiabetes(models[id].endpoint, input)
+      const { endpoint, calculate } = models[id]
+      result = calculate ? calculate(input) : await predictDiabetes(endpoint, input)
       target.values = input
       target.result = result
     }

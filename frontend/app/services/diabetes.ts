@@ -20,7 +20,9 @@ export async function loadOptions(): Promise<{ visible: ModelId[], datasets: Rec
   const { apiBase } = useRuntimeConfig().public
   const response = await $fetch<{ data: { models: string[], datasets: Record<string, string | null>, demo: boolean } }>('/models', { baseURL: apiBase })
   const { models: names, datasets, demo } = response.data
-  return { visible: names.filter((name): name is ModelId => name in models), datasets, demo }
+  // The server doesn't know the options that the browser calculates itself.
+  const visible = modelList.filter(({ id, calculate }) => calculate || names.includes(id)).map(({ id }) => id)
+  return { visible, datasets, demo }
 }
 
 /** Turns a failed request into a message the user can act on. */

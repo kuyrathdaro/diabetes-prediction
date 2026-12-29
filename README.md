@@ -10,7 +10,7 @@ This project features a FastAPI backend for machine learning inference and a Nux
 ## Features
 
 - **Frontend (Nuxt 4 + Nuxt UI + Pinia)**
-  - Two ways to estimate: with lab results, or with ten questions and no blood test
+  - Three ways to estimate: with lab results, with ten questions and no blood test, or for the next 10 years
   - Shows the estimated risk as a percentage, and what raised or lowered it
   - "What if" sliders, to see how the estimate reacts to another BMI or glucose
   - BMI calculator, from height and weight in metric or US units
@@ -93,6 +93,23 @@ flowchart TB
     lower --> result
     result[Result, with what raised or lowered it<br/><i>an estimate, not a diagnosis</i>]
 ```
+
+### The next 10 years
+
+The two models above estimate whether someone has diabetes now. The third option estimates the chance of getting type 2 diabetes in the next 10 years, with [FINDRISC](https://doi.org/10.2337/diacare.26.3.725), a published Finnish test. It is not a trained model: each answer gives points, and the total gives the risk. The browser adds them up, so these answers never reach the server.
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 300}}}%%
+flowchart LR
+    answers[9 answers] --> points[Add up the points<br/>0 to 26]
+    points -- 0 to 6 --> low[Low: 1%]
+    points -- 7 to 11 --> slight[Slightly raised: 4%]
+    points -- 12 to 14 --> moderate[Moderate: 17%]
+    points -- 15 to 20 --> high[High: 33%]
+    points -- 21 or more --> very[Very high: 50%]
+```
+
+The researchers followed Finns aged 35 to 64 without diabetes medicine, so it may fit other people less well. It isn't meant for people who already have diabetes. The admin page doesn't control this option, because there is nothing to train or switch.
 
 The model with lab results learned from the Pima dataset, the one without a blood test from NHANES, a CDC survey. The weights of logistic regression also explain its results. For gradient boosting, Shapley values do: they measure how much each value moved the estimate.
 
@@ -411,6 +428,7 @@ Always consult a qualified healthcare professional for medical advice.
 
 - [PIMA Diabetes Dataset](https://www.kaggle.com/datasets/uciml/pima-indians-diabetes-database)
 - [NHANES](https://www.cdc.gov/nchs/nhanes/), National Center for Health Statistics, CDC
+- FINDRISC by Jaana Lindström and Jaakko Tuomilehto: [The Diabetes Risk Score, Diabetes Care 2003](https://doi.org/10.2337/diacare.26.3.725)
 - [FastAPI](https://fastapi.tiangolo.com/)
 - [Nuxt 4](https://nuxt.com/)
 - [Nuxt UI](https://ui.nuxt.com/)
