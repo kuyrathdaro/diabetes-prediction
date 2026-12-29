@@ -10,8 +10,8 @@ const rows = computed(() => fieldsOf(props.model)
   .sort((a, b) => b.points - a.points))
 
 const advice = computed(() => score.value.raised
-  ? 'This is not a diagnosis. Consider asking a doctor about a diabetes test, and how to lower your risk.'
-  : 'This is not a diagnosis, and a low score can miss diabetes. See a doctor if you have symptoms or concerns.')
+  ? 'This is not a diagnosis. Ask a doctor for a blood test, because you could already have diabetes, and how to lower your risk.'
+  : 'This is not a diagnosis, and people with a low score can get diabetes too. See a doctor if you have symptoms or concerns, whatever it says.')
 </script>
 
 <template>
@@ -44,6 +44,8 @@ const advice = computed(() => score.value.raised
       </div>
     </div>
 
+    <DoctorAdvice :advice="advice" />
+
     <section aria-labelledby="points-title">
       <h3 id="points-title" class="font-medium text-highlighted">
         Where your points come from
@@ -63,9 +65,6 @@ const advice = computed(() => score.value.raised
 
     <p class="text-sm text-muted">
       This is FINDRISC, a test by Finnish researchers who followed people aged 35 to 64 for 10 years. It may fit other people less well, and it isn't for people who already have diabetes.
-    </p>
-    <p class="text-sm text-default">
-      {{ advice }}
     </p>
   </div>
 </template>

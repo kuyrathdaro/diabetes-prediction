@@ -24,7 +24,7 @@ async function clearAll() {
           History
         </h1>
         <p class="mt-2 text-muted">
-          Saved only in this browser.
+          Saved only in this browser. These are estimates, not test results, so don't use them to follow your health.
         </p>
       </div>
       <UModal

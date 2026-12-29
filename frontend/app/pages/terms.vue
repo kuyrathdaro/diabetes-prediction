@@ -12,12 +12,14 @@ useHead({ title: 'Terms' })
 
     <h2 class="mt-6 mb-2 text-xl font-semibold text-highlighted">1. Purpose</h2>
     <p class="mb-4 text-default">
-      This application provides a simple tool for estimating the risk of diabetes using health metrics entered by the user. It is intended for educational and informational purposes only.
+      This application provides a simple tool for estimating the risk of diabetes using health metrics entered by the user. It is intended for educational and informational purposes only. It isn't an approved medical device, and professionals shouldn't use it to decide on care.
     </p>
 
     <h2 class="mt-6 mb-2 text-xl font-semibold text-highlighted">2. No Medical Advice</h2>
     <p class="mb-4 text-default">
       This tool is not a substitute for professional medical advice, diagnosis, or treatment. Always consult a qualified healthcare provider for medical guidance.
+      Don't delay a visit or a test, and don't start, stop or change a medicine, because of an estimate.
+      <ULink to="/doctor" class="text-highlighted underline">When to see a doctor</ULink>
     </p>
 
     <h2 class="mt-6 mb-2 text-xl font-semibold text-highlighted">3. Data Handling</h2>

@@ -5,9 +5,10 @@
         <strong class="font-medium text-default">Not a medical diagnosis.</strong>
         The estimates come from a US study of 768 women of Pima heritage aged 21 and over, a US survey of adults, and a Finnish study.
         They may not fit you.
-        Talk to a doctor about your health.
+        Only a doctor and a blood test can tell whether you have diabetes.
       </p>
-      <nav aria-label="Legal" class="flex shrink-0 gap-4">
+      <nav aria-label="More" class="flex shrink-0 flex-wrap gap-x-4 gap-y-2">
+        <ULink to="/doctor">When to see a doctor</ULink>
         <ULink to="/privacy">Privacy</ULink>
         <ULink to="/terms">Terms</ULink>
       </nav>

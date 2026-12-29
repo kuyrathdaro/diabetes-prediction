@@ -26,6 +26,20 @@ This project features a FastAPI backend for machine learning inference and a Nux
 
 ---
 
+## Which Option Suits Whom
+
+The app shows this below the options too.
+
+| Option | What it tells you | Suits | Suits less |
+|---|---|---|---|
+| With lab results | Chance of having diabetes now | Women from 21 with the result of a 2-hour glucose tolerance test | Men, and women from 60 |
+| Without a blood test | Chance of having diabetes now, also without knowing it | Men and women from 20 without lab results | Adults under 35, and people outside the US |
+| In the next 10 years | Chance of getting type 2 diabetes within 10 years | Men and women from 35 to 64 without diabetes | Younger and older people, and people outside Finland |
+
+None of them is meant for children, during pregnancy, or for people who already know they have diabetes. Only a doctor and a blood test can tell whether someone has diabetes. Every result says so, and links to a page on when to see one.
+
+---
+
 ## How It Works
 
 ### The parts
