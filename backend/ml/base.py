@@ -22,6 +22,8 @@ class ModelSpec:
     """Turns API values into one row of dataset columns."""
     choose_cutoff: Callable[[pd.Series], float]
     """Picks the probability from which risk counts as higher, given the training targets."""
+    groups: dict[str, Callable[[pd.DataFrame], pd.Series]]
+    """What the accuracy is split by -> function that names the group of each person in the dataset."""
 
     @property
     def default_algorithm(self) -> str:

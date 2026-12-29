@@ -20,6 +20,8 @@ model_versions = Table(
     Column("rows", Integer, nullable=False),
     Column("cutoff", Float, nullable=False),
     Column("metrics", JSONB, nullable=False),
+    # Counts per age group and sex in the dataset. Missing for older versions.
+    Column("groups", JSONB(none_as_null=True)),
     Column("scikit_learn", String, nullable=False),
 )
 

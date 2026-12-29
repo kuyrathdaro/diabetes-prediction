@@ -3,6 +3,7 @@
 The target includes prediabetes.
 """
 import numpy as np
+import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
@@ -57,4 +58,11 @@ SURVEY = ModelSpec(
     # Only 14% of the survey has diabetes, so a 50% cut-off would miss most cases.
     # Estimates above the survey average count as higher risk.
     choose_cutoff=lambda targets: float(targets.mean()),
+    groups={
+        # The limits are the survey's age groups, see age_group().
+        "Age": lambda X: pd.cut(
+            X["Age"], [0, 3, 6, 9, 12, 13], labels=["18 to 34", "35 to 49", "50 to 64", "65 to 79", "80 and over"],
+        ),
+        "Sex": lambda X: X["Sex"].map({0: "Women", 1: "Men"}),
+    },
 )

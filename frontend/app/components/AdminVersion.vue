@@ -31,5 +31,6 @@ const sameData = computed(() => props.version.dataset_sha256 === props.live?.dat
       </UButton>
     </div>
     <MetricList class="mt-4" :metrics="version.metrics" :compare-with="isLive ? undefined : live?.metrics" />
+    <GroupAccuracy :groups="version.groups" />
   </li>
 </template>

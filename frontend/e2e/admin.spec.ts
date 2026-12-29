@@ -38,8 +38,9 @@ test('trains a version, makes it live and goes back', async ({ page }) => {
   await lab(page).getByRole('combobox').click()
   await page.getByRole('option', { name: 'Gradient boosting' }).click()
   await lab(page).getByRole('button', { name: 'Train new version' }).click()
-  await expect(lab(page).getByText('Training finished')).toBeVisible({ timeout: 60_000 })
-  await expect(versions).toHaveCount(before + 1)
+  // The new version comes first: an earlier training may still say that it finished.
+  await expect(versions).toHaveCount(before + 1, { timeout: 60_000 })
+  await expect(lab(page).getByText('Training finished')).toBeVisible()
   const added = versions.first()
   await expect(added).toContainText('Gradient boosting')
 
@@ -53,6 +54,21 @@ test('trains a version, makes it live and goes back', async ({ page }) => {
   await versions.filter({ hasText: date }).getByRole('button', { name: 'Make live' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Make live' }).click()
   await expect(versions.filter({ hasText: date }).getByRole('button', { name: 'Make live' })).toHaveCount(0)
+})
+
+test('shows the accuracy by age and sex', async ({ page }) => {
+  await signIn(page)
+  const version = survey(page).getByRole('listitem').first()
+  await expect(version.getByRole('table')).toHaveCount(0)
+  await version.getByRole('button', { name: 'Accuracy by group' }).click()
+  await expect(version.getByRole('table')).toHaveCount(2)
+  await expect(version.getByRole('rowheader')).toHaveText(['18 to 34', '35 to 49', '50 to 64', '65 to 79', '80 and over', 'Men', 'Women'])
+  await expect(version.getByRole('row', { name: /^Women/ })).toHaveText(/\d+\.\d%/)
+
+  // The lab study has only women.
+  const labVersion = lab(page).getByRole('listitem').first()
+  await labVersion.getByRole('button', { name: 'Accuracy by group' }).click()
+  await expect(labVersion.getByRole('rowheader')).toHaveText(['Under 30', '30 to 39', '40 to 49', '50 and over'])
 })
 
 test('turns a way of estimating off for visitors', async ({ page, context }) => {

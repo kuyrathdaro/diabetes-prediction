@@ -17,7 +17,9 @@
 - [x] Catch more diabetic cases with lab results, by lowering the cut-off from 50% to 35%
 - [x] Browser tests in the project, and every check run by GitHub on each pull request
 - [x] BMI calculator and "what if" sliders
+- [x] Accuracy by age and sex, for every version
 
 ## Proposed, awaiting the owner's approval
 
+- [ ] Help the survey model warn more young adults: it finds few cases under 35, because of its single cut-off
 - [ ] Treat zeros as missing when training

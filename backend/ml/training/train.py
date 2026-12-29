@@ -13,7 +13,7 @@ BACKGROUND_PEOPLE = 100
 def train(spec: ModelSpec, algorithm: str, make_live: bool = True) -> str:
     """Trains and saves a new version, and returns its id. The first version always goes live."""
     X, y = load_dataset(spec)
-    metrics = cross_validate(spec, X, y, algorithm)
+    metrics, groups = cross_validate(spec, X, y, algorithm)
 
     # The saved model learns from everyone; the metrics above come from held-out people.
     pipeline = spec.algorithms[algorithm]().fit(X, y)
@@ -30,6 +30,7 @@ def train(spec: ModelSpec, algorithm: str, make_live: bool = True) -> str:
         "rows": len(y),
         "cutoff": trained.cutoff,
         "metrics": metrics,
+        "groups": groups,
         "scikit_learn": sklearn.__version__,
     })
     if make_live or artifacts.live_version(spec.name) is None:
