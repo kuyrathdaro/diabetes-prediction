@@ -1,6 +1,6 @@
 # Diabetes Prediction
 
-A full-stack web application for estimating diabetes risk, using the PIMA Diabetes Dataset or answers from a CDC health survey.  
+A full-stack web application for estimating diabetes risk, using the PIMA Diabetes Dataset or answers from NHANES, a CDC health survey.  
 This project features a FastAPI backend for machine learning inference and a Nuxt 4 frontend with IndexedDB-powered history, modern UI, and responsive design.
 
 ![Screenshot](assets/screenshot.png)
@@ -10,7 +10,7 @@ This project features a FastAPI backend for machine learning inference and a Nux
 ## Features
 
 - **Frontend (Nuxt 4 + Nuxt UI + Pinia)**
-  - Two ways to estimate: with lab results, or with nine questions and no blood test
+  - Two ways to estimate: with lab results, or with ten questions and no blood test
   - Shows the estimated risk as a percentage, and what raised or lowered it
   - "What if" sliders, to see how the estimate reacts to another BMI or glucose
   - BMI calculator, from height and weight in metric or US units
@@ -21,7 +21,7 @@ This project features a FastAPI backend for machine learning inference and a Nux
 
 - **Backend (FastAPI)**
   - REST API for diabetes prediction
-  - Two models: PIMA lab results, and the CDC Diabetes Health Indicators survey (2015)
+  - Two models: PIMA lab results, and NHANES, a CDC survey that also tests blood (2007 to 2018)
   - Handles input validation and error reporting
 
 ---
@@ -54,7 +54,7 @@ flowchart TB
     subgraph storage [Storage]
         files[(Model files)]
         db[(Postgres<br/>versions, settings, counts)]
-        data[(Datasets<br/>Pima and CDC)]
+        data[(Datasets<br/>Pima and NHANES)]
     end
 
     form <-- "health values, estimate" --> api
@@ -75,7 +75,7 @@ The server forgets the health values after the estimate. Only the visitor's own 
 %%{init: {"flowchart": {"wrappingWidth": 300}}}%%
 flowchart TB
     lab[With lab results<br/>8 health values] --> check
-    survey[Without a blood test<br/>9 answers] --> check
+    survey[Without a blood test<br/>10 answers] --> check
     check[Check the values] --> algorithm{Algorithm of the<br/>live version}
 
     algorithm -- default --> logistic[<b>Logistic regression</b><br/>gives each value a weight,<br/>adds them up]
@@ -84,7 +84,7 @@ flowchart TB
     boosting --> percent
     percent[Risk from 0 to 100%] --> rule{Is that high?}
 
-    rule -- "lab: 35% or more<br/>survey: 14% or more" --> higher[Higher risk]
+    rule -- "lab: 35% or more<br/>survey: 12% or more" --> higher[Higher risk]
     rule -- "survey: twice the<br/>average for the age" --> age[High for your age]
     rule -- otherwise --> lower[Lower risk]
 
@@ -94,7 +94,7 @@ flowchart TB
     result[Result, with what raised or lowered it<br/><i>an estimate, not a diagnosis</i>]
 ```
 
-The model with lab results learned from the Pima dataset, the one without a blood test from the CDC survey. The weights of logistic regression also explain its results. For gradient boosting, Shapley values do: they measure how much each value moved the estimate.
+The model with lab results learned from the Pima dataset, the one without a blood test from NHANES, a CDC survey. The weights of logistic regression also explain its results. For gradient boosting, Shapley values do: they measure how much each value moved the estimate.
 
 ### Training and going live
 
@@ -157,12 +157,21 @@ The first start creates the database and trains the models. Demo mode keeps its 
 
 ## Dataset Setup
 
-The app has two models, each with its own dataset. Save the files in `backend/data/`:
+The app has two models, each with its own dataset in `backend/data/`:
 
-| Model | Dataset | Save as |
+| Model | Dataset | File |
 |---|---|---|
 | With lab results | [PIMA Diabetes Dataset](https://www.kaggle.com/datasets/uciml/pima-indians-diabetes-database) | `backend/data/diabetes.csv` |
-| Without a blood test | [CDC Diabetes Health Indicators](https://archive.ics.uci.edu/dataset/891/cdc+diabetes+health+indicators) ([direct download](https://archive.ics.uci.edu/static/public/891/data.csv)) | `backend/data/cdc_diabetes.csv` |
+| Without a blood test | [NHANES](https://wwwn.cdc.gov/nchs/nhanes/), 2007 to 2018 | `backend/data/nhanes.csv`, made by the command below |
+
+Save the first file yourself. The CDC publishes NHANES as many separate files, so a command downloads them (about 140 MB) and makes one small file:
+
+```bash
+docker compose run --rm --no-deps --build backend python -m ml.nhanes   # with Docker
+cd backend && python -m ml.nhanes                                       # without Docker
+```
+
+**Updating from a release that used `cdc_diabetes.csv`:** your live version keeps working, with its own nine questions. Run the command above, train **Without a blood test** on the admin page, and make the new version live. The form then asks its tenth question. You can switch back, but not train on `cdc_diabetes.csv` any more.
 
 ---
 
@@ -259,14 +268,14 @@ python -m ml.evaluate
 | Model | Cases found (recall) | Flagged people who have diabetes (precision) | Accuracy | ROC AUC |
 |---|---|---|---|---|
 | With lab results | 72.8% | 63.6% | 75.8% | 0.834 |
-| Without a blood test | 78.1% | 29.7% | 71.2% | 0.823 |
+| Without a blood test | 83.4% | 32.4% | 68.2% | 0.841 |
 
 Both use logistic regression. Gradient boosting is available with `--algorithm boosting`, for `ml.evaluate` and `ml.train`, but it does about the same here:
 
 | Model, gradient boosting | Recall | Precision | Accuracy | ROC AUC |
 |---|---|---|---|---|
 | With lab results | 73.5% | 62.9% | 75.5% | 0.823 |
-| Without a blood test | 80.0% | 29.1% | 70.1% | 0.824 |
+| Without a blood test | 84.4% | 32.5% | 68.2% | 0.840 |
 
 The lab model counts a risk of 35% or more as higher. At 50%, it was right slightly more often (77.5%), but found only 57.5% of the people with diabetes.
 
@@ -276,13 +285,13 @@ A good overall score can hide a group that a model often gets wrong. `python -m 
 
 | Without a blood test | People with diabetes | Cases found | Flagged people who have diabetes |
 |---|---|---|---|
-| 18 to 34 | 532 | 53.8% | 8.1% |
-| 35 to 49 | 3,419 | 59.5% | 24.7% |
-| 50 to 64 | 13,084 | 77.7% | 31.0% |
-| 65 to 79 | 15,102 | 84.3% | 32.3% |
-| 80 and over | 3,209 | 74.5% | 26.9% |
-| Men | 16,935 | 78.5% | 29.4% |
-| Women | 18,411 | 77.8% | 30.1% |
+| 20 to 34 | 187 | 57.8% | 7.3% |
+| 35 to 49 | 782 | 63.7% | 27.0% |
+| 50 to 64 | 1,938 | 85.4% | 36.2% |
+| 65 to 79 | 1,737 | 92.1% | 39.5% |
+| 80 and over | 506 | 86.2% | 32.7% |
+| Men | 2,655 | 84.3% | 32.8% |
+| Women | 2,495 | 82.5% | 32.0% |
 
 | With lab results | People with diabetes | Cases found | Flagged people who have diabetes |
 |---|---|---|---|
@@ -291,12 +300,31 @@ A good overall score can hide a group that a model often gets wrong. `python -m 
 | 40 to 49 | 65 | 76.9% | 68.5% |
 | 50 and over | 43 | 83.7% | 54.5% |
 
-- **The survey model compares people with others of their age.** Diabetes is rare in young adults, so they seldom reach the cut-off of 14%. Twice the average for their age therefore counts as higher too, and the app then says "High for your age". Under 35, this finds 53.8% of cases instead of 19.9%, but also flags 13.6% of the people without diabetes instead of 1.5%. From age 50 it changes nothing.
+- **The survey model compares people with others of their age.** Diabetes is rare in young adults, so they seldom reach the cut-off of 12%. Twice the average for their age therefore counts as higher too, and the app then says "High for your age". This finds more cases under 50, but also gives more false alarms there.
 - The lab study has only women, and only 9 people with diabetes aged 60 or older. It says nothing about men, and little about older people.
 
 ### Reading the numbers
 
-Accuracy alone is misleading for the survey: always answering "no" would score 86%, and find nobody.
+Accuracy alone is misleading for the survey: always answering "no" would score 83%, and find nobody.
+
+NHANES asks some groups more often, such as older people. The model corrects for that, so its percentages fit US adults. The tables count every person in the dataset once.
+
+### Why NHANES
+
+Until this release, the model without a blood test learned from a CDC phone survey (253,680 people), where people who have diabetes without knowing it count as healthy. Both models, tested on the same 30,919 people of NHANES:
+
+| | Phone survey model | NHANES model |
+|---|---|---|
+| Cases found | 75.7% | **83.4%** |
+| Flagged people who have diabetes | 32.1% | 32.4% |
+| People without diabetes who are flagged | 32.0% | 34.8% |
+| Accuracy | 69.3% | 68.2% |
+| ROC AUC | 0.820 | **0.841** |
+
+- With the same number of people flagged, the new model finds 82.7% of cases, and the old one 75.7%.
+- ROC AUC is better in every age group. From 20 to 34 it finds slightly fewer cases (57.8% instead of 62.0%), with fewer false alarms (18.8% instead of 21.2%).
+- Most of the gain comes from one new question: whether a parent, brother or sister has diabetes.
+- The comparison slightly favours the new model, because it learned from other people of the same survey.
 
 ---
 
@@ -382,7 +410,7 @@ Always consult a qualified healthcare professional for medical advice.
 ## Acknowledgements
 
 - [PIMA Diabetes Dataset](https://www.kaggle.com/datasets/uciml/pima-indians-diabetes-database)
-- [CDC Diabetes Health Indicators](https://doi.org/10.24432/C53919)
+- [NHANES](https://www.cdc.gov/nchs/nhanes/), National Center for Health Statistics, CDC
 - [FastAPI](https://fastapi.tiangolo.com/)
 - [Nuxt 4](https://nuxt.com/)
 - [Nuxt UI](https://ui.nuxt.com/)

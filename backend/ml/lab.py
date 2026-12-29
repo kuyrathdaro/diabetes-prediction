@@ -38,7 +38,7 @@ LAB = ModelSpec(
     encode=encode,
     # Lower than 50%, to miss fewer people with diabetes. It finds 73% of them instead of 57%,
     # and 63% instead of 73% of the flagged people have it.
-    choose_cutoff=lambda targets: 0.35,
+    choose_cutoff=lambda targets, weights: 0.35,
     # The study has only women, and only 9 people with diabetes who are 60 or older.
     groups={
         "Age": lambda X: pd.cut(X["Age"], [0, 29, 39, 49, np.inf], labels=["Under 30", "30 to 39", "40 to 49", "50 and over"]),

@@ -109,10 +109,10 @@ export const models: Record<ModelId, PredictionModel> = {
     endpoint: '/predict-diabetes/survey',
     name: 'Without a blood test',
     icon: 'i-lucide-clipboard-list',
-    summary: 'Nine questions. CDC survey of 253,680 US adults.',
+    summary: 'Ten questions. CDC health survey of 30,919 US adults.',
     higherLabel: 'Above-average estimated risk',
     lowerLabel: 'Below-average estimated risk',
-    meaning: percent => `In the survey, about ${percent} of people with answers like these reported diabetes or prediabetes.`,
+    meaning: percent => `In the survey, about ${percent} of people with answers like these had diabetes. Some of them didn't know it.`,
     cutoffLabel: percent => `${percent} survey average`,
     example: {
       age: 62,
@@ -124,15 +124,17 @@ export const models: Record<ModelId, PredictionModel> = {
       high_cholesterol: true,
       heart_disease: false,
       difficulty_walking: false,
+      family_history: false,
     },
     groups: [
       {
         title: 'About you',
         icon: 'i-lucide-user',
         fields: [
-          { type: 'number', name: 'age', label: 'Age', unit: 'years', min: 18, max: 120 },
+          { type: 'number', name: 'age', label: 'Age', unit: 'years', hint: 'The data covers ages 20 and over', min: 18, max: 120 },
           { type: 'number', name: 'bmi', label: 'BMI', unit: 'kg/m²', hint: 'Healthy range: 18.5 to 24.9', min: 12, max: 80, decimals: true, whatIf: bmiWhatIf },
           { type: 'choice', name: 'sex', label: 'Sex', options: [{ label: 'Female', value: 'female' }, { label: 'Male', value: 'male' }] },
+          { type: 'choice', name: 'family_history', label: 'Diabetes in the family', hint: 'A parent, brother or sister has it', options: yesNo },
         ],
       },
       {
@@ -162,6 +164,21 @@ export const models: Record<ModelId, PredictionModel> = {
     ],
   },
 }
+
+/**
+ * The survey form for a live version from before NHANES. It learned from a CDC phone survey,
+ * without the question about family. Can go once no such version is in use.
+ */
+const phoneSurvey: PredictionModel = {
+  ...models.survey,
+  summary: 'Nine questions. CDC phone survey of 253,680 US adults.',
+  meaning: percent => `In the survey, about ${percent} of people with answers like these reported diabetes or prediabetes.`,
+  groups: models.survey.groups.map(group => ({ ...group, fields: group.fields.filter(field => field.name !== 'family_history') })),
+}
+
+/** The form that fits the data behind the live version. */
+export const modelFor = (id: ModelId, datasets: Record<string, string | null>) =>
+  id === 'survey' && datasets.survey === null ? phoneSurvey : models[id]
 
 export const modelList = Object.values(models)
 

@@ -26,13 +26,15 @@ export const useDiabetesStore = defineStore('diabetes', () => {
   const historyError = ref<string | null>(null)
   const history = ref<HistoryEntry[]>([])
 
-  const model = computed(() => models[modelId.value])
+  const datasets = ref<Record<string, string | null>>({})
+  const model = computed(() => modelFor(modelId.value, datasets.value))
   const session = computed(() => sessions.value[modelId.value])
 
   async function loadModels() {
     try {
       const options = await loadOptions()
       demo.value = options.demo
+      datasets.value = options.datasets
       const names = options.visible
       if (!names.length) return
       visible.value = names
@@ -99,5 +101,5 @@ export const useDiabetesStore = defineStore('diabetes', () => {
   const removeEntry = (id: number) => changeHistory(() => deleteHistory(id), 'That entry couldn\'t be deleted.')
   const removeAll = () => changeHistory(clearHistory, 'Your history couldn\'t be cleared.')
 
-  return { modelId, visible, demo, loadModels, model, session, sessions, historyError, history, predict, fill, loadHistory, removeEntry, removeAll }
+  return { modelId, visible, datasets, demo, loadModels, model, session, sessions, historyError, history, predict, fill, loadHistory, removeEntry, removeAll }
 })

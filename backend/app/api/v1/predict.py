@@ -11,7 +11,8 @@ from db.settings import read_settings
 from ml import config
 from ml.base import ModelSpec
 from ml.lab import LAB
-from ml.inference.predict import predict
+from ml.inference.predict import MissingAnswer, predict
+from ml.inference.loader import live_dataset
 from ml.registry import MODELS
 from ml.survey import SURVEY
 
@@ -24,6 +25,8 @@ def safe_errors():
     """Logs failures and answers without internal details."""
     try:
         yield
+    except MissingAnswer as missing:
+        raise HTTPException(status_code=422, detail=f"{missing} is required.")
     except FileNotFoundError:
         logger.error("Model files are missing. Train the models with: python -m ml.train")
         raise HTTPException(status_code=503, detail="The model has not been trained yet.")
@@ -60,8 +63,13 @@ def require_visible(name: str):
 
 @router.get("/models")
 def list_visible_models():
-    """The models visitors can use."""
-    return api_response(message="Success", data={"models": visible_models(), "demo": config.DEMO})
+    """The models visitors can use, and the data behind each. The survey's questions depend on it."""
+    names = visible_models()
+    return api_response(message="Success", data={
+        "models": names,
+        "datasets": {name: live_dataset(name) for name in names},
+        "demo": config.DEMO,
+    })
 
 
 @router.post("/predict-diabetes", dependencies=[require_visible(LAB.name)])
@@ -74,7 +82,7 @@ def predict_from_lab_results(data: LabInput = Body(...), what_if: bool = False):
 
 @router.post("/predict-diabetes/survey", dependencies=[require_visible(SURVEY.name)])
 def predict_from_survey(data: SurveyInput = Body(...), what_if: bool = False):
-    """Estimates risk from survey answers, without a blood test (CDC model)."""
+    """Estimates risk from survey answers, without a blood test (NHANES model)."""
     result = estimate(SURVEY, data.model_dump(), what_if)
     if result["high_for_age"]:
         message = "High for this age"

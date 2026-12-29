@@ -30,7 +30,10 @@ const sameData = computed(() => props.version.dataset_sha256 === props.live?.dat
         Make live
       </UButton>
     </div>
-    <MetricList class="mt-4" :metrics="version.metrics" :compare-with="isLive ? undefined : live?.metrics" />
+    <MetricList class="mt-4" :metrics="version.metrics" :compare-with="isLive || !sameData ? undefined : live?.metrics" />
+    <p v-if="live && !isLive && !sameData" class="mt-3 text-sm text-muted">
+      Measured on other people than the live version, so don't compare the two scores directly.
+    </p>
     <GroupAccuracy :groups="version.groups" />
   </li>
 </template>

@@ -62,7 +62,7 @@ test('shows the accuracy by age and sex', async ({ page }) => {
   await expect(version.getByRole('table')).toHaveCount(0)
   await version.getByRole('button', { name: 'Accuracy by group' }).click()
   await expect(version.getByRole('table')).toHaveCount(2)
-  await expect(version.getByRole('rowheader')).toHaveText(['18 to 34', '35 to 49', '50 to 64', '65 to 79', '80 and over', 'Men', 'Women'])
+  await expect(version.getByRole('rowheader')).toHaveText(['20 to 34', '35 to 49', '50 to 64', '65 to 79', '80 and over', 'Men', 'Women'])
   await expect(version.getByRole('row', { name: /^Women/ })).toHaveText(/\d+\.\d%/)
 
   // The lab study has only women.

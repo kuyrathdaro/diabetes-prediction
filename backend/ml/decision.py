@@ -12,12 +12,17 @@ from ml.base import ModelSpec
 MIN_CASES = 5
 
 
-def averages_by_age(spec: ModelSpec, X: pd.DataFrame, y: pd.Series) -> dict[float, float] | None:
+def averages_by_age(
+    spec: ModelSpec, X: pd.DataFrame, y: pd.Series, weights: pd.Series | None,
+) -> dict[float, float] | None:
     """The share of people with diabetes at each age in the dataset. None when the model doesn't compare ages."""
     if spec.age_column is None:
         return None
-    ages = y.groupby(X[spec.age_column]).agg(["sum", "mean"])
-    return {float(age): float(row["mean"]) for age, row in ages.iterrows() if row["sum"] >= MIN_CASES}
+    return {
+        float(age): float(np.average(cases, weights=None if weights is None else weights[cases.index]))
+        for age, cases in y.groupby(X[spec.age_column])
+        if cases.sum() >= MIN_CASES
+    }
 
 
 def average_for_age(spec: ModelSpec, X: pd.DataFrame, averages: dict[float, float] | None) -> np.ndarray:

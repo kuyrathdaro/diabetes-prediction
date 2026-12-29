@@ -11,9 +11,12 @@ from sqlalchemy import text
 
 from db import engine as database, settings
 from ml import config
+from ml.artifacts import TrainedModel
+from ml.data import load_dataset
 from ml.inference import loader
 from ml.demo import write_datasets
 from ml.registry import MODELS
+from ml.survey import SURVEY
 from ml.setup import prepare_storage
 from ml.training.train import train
 
@@ -31,6 +34,18 @@ def trained_models(tmp_path_factory):
             train(spec, spec.default_algorithm)
         yield
     patch.undo()
+
+
+@pytest.fixture
+def phone_survey_version(monkeypatch):
+    """Makes the live survey model one that was trained without the question about family."""
+    version, trained = loader.live_model("survey")
+    X, y, _ = load_dataset(SURVEY)
+    X = X.drop(columns="FamilyHistory")
+    pipeline = SURVEY.algorithms["logistic"]().fit(X, y)
+    old = {key: value for key, value in vars(trained).items() if key != "dataset"}
+    old.update(pipeline=pipeline, average=pipeline[:-1].transform(X).mean(axis=0))
+    monkeypatch.setitem(loader._loaded, "survey", (version, TrainedModel(**old)))
 
 
 @pytest.fixture

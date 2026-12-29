@@ -12,12 +12,15 @@ export async function predictDiabetes(endpoint: string, values: HealthValues, { 
   return response.data
 }
 
-/** The models visitors can use (the admin can turn one off), and whether the server is in demo mode. */
-export async function loadOptions(): Promise<{ visible: ModelId[], demo: boolean }> {
+/**
+ * The models visitors can use (the admin can turn one off), the data behind each,
+ * and whether the server is in demo mode.
+ */
+export async function loadOptions(): Promise<{ visible: ModelId[], datasets: Record<string, string | null>, demo: boolean }> {
   const { apiBase } = useRuntimeConfig().public
-  const response = await $fetch<{ data: { models: string[], demo: boolean } }>('/models', { baseURL: apiBase })
-  const { models: names, demo } = response.data
-  return { visible: names.filter((name): name is ModelId => name in models), demo }
+  const response = await $fetch<{ data: { models: string[], datasets: Record<string, string | null>, demo: boolean } }>('/models', { baseURL: apiBase })
+  const { models: names, datasets, demo } = response.data
+  return { visible: names.filter((name): name is ModelId => name in models), datasets, demo }
 }
 
 /** Turns a failed request into a message the user can act on. */

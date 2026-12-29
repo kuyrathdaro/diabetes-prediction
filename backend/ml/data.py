@@ -10,10 +10,11 @@ def dataset_path(spec: ModelSpec):
     return config.DATA_DIR / spec.dataset
 
 
-def load_dataset(spec: ModelSpec) -> tuple[pd.DataFrame, pd.Series]:
-    """Returns the model's columns and its target."""
+def load_dataset(spec: ModelSpec) -> tuple[pd.DataFrame, pd.Series, pd.Series | None]:
+    """Returns the model's columns, its target, and the weight of each person if the dataset has any."""
     df = pd.read_csv(dataset_path(spec))
-    return df[list(spec.columns)].astype(float), df[spec.target]
+    weights = df[spec.weight_column] / df[spec.weight_column].mean() if spec.weight_column else None
+    return df[list(spec.columns)].astype(float), df[spec.target], weights
 
 
 def dataset_fingerprint(spec: ModelSpec) -> str:

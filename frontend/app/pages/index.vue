@@ -29,7 +29,7 @@ async function showResult() {
 
     <DemoNotice v-if="store.demo" class="mt-6" />
 
-    <ModelPicker v-if="store.visible.length > 1" v-model="store.modelId" :visible="store.visible" class="mt-8" />
+    <ModelPicker v-if="store.visible.length > 1" v-model="store.modelId" :visible="store.visible" :datasets="store.datasets" class="mt-8" />
 
     <div ref="columns" class="mt-6 grid scroll-mt-20 items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <UCard>
