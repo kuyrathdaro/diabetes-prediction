@@ -20,7 +20,9 @@ useHead({ title: 'Privacy' })
     <p class="mb-4 text-default">
       Your values are sent to our server to make the estimate. The server doesn't save them.
       It only counts how many estimates are made each day.
-      Each estimate and its values are also saved in your own browser, so you can see them on the History page.
+      Values you try with the "What if" sliders are also sent, but not counted or saved anywhere.
+      The height and weight you enter in the BMI calculator never leave your browser.
+      Each estimate and the values in the form are also saved in your own browser, so you can see them on the History page.
     </p>
 
     <h2 class="mt-6 mb-2 text-xl font-semibold text-highlighted">Third-Party Services</h2>

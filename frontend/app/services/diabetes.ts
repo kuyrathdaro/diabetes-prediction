@@ -1,11 +1,13 @@
 import type { HealthValues, ModelId, PredictionResponse, PredictionResult } from '~/types/diabetes'
 
-export async function predictDiabetes(endpoint: string, values: HealthValues): Promise<PredictionResult> {
+/** `whatIf`: the visitor only tries other values, so the server doesn't count it as an estimate. */
+export async function predictDiabetes(endpoint: string, values: HealthValues, { whatIf = false } = {}): Promise<PredictionResult> {
   const { apiBase } = useRuntimeConfig().public
   const response = await $fetch<PredictionResponse>(endpoint, {
     baseURL: apiBase,
     method: 'POST',
     body: values,
+    query: whatIf ? { what_if: true } : undefined,
   })
   return response.data
 }

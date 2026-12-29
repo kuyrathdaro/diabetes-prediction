@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field, ConfigDict
 
-# Limits match frontend/app/utils/fields.ts.
+# Limits match frontend/app/utils/models.ts.
 class LabInput(BaseModel):
     model_config = ConfigDict(coerce_numbers_to_str=True)
 

@@ -10,6 +10,9 @@ const session = computed(() => store.sessions[props.model.id])
 const schema = computed(() => schemaOf(props.model))
 const form = useTemplateRef('form')
 
+const bmiField = computed(() => fieldsOf(props.model).find((field): field is NumberField => field.name === 'bmi'))
+const calculating = ref(false)
+
 async function onSubmit(event: FormSubmitEvent<unknown>) {
   await store.predict(props.model.id, event.data as HealthValues)
   emit('predicted')
@@ -19,39 +22,53 @@ function fill(values: HealthValues) {
   store.fill(props.model.id, values)
   form.value?.clear()
 }
+
+function useBmi(bmi: number) {
+  session.value.draft.bmi = bmi
+  form.value?.clear('bmi')
+}
 </script>
 
 <template>
-  <UForm ref="form" :schema="schema" :state="session.draft" novalidate class="space-y-8" @submit="onSubmit">
-    <fieldset v-for="group in model.groups" :key="group.title">
-      <legend class="mb-4 flex items-center gap-2 font-medium text-highlighted">
-        <UIcon :name="group.icon" class="size-4 text-primary" />
-        {{ group.title }}
-      </legend>
-      <div class="grid gap-x-4 gap-y-5 sm:grid-cols-2">
-        <UFormField
-          v-for="field in group.fields"
-          :key="field.name"
-          :name="field.name"
-          :label="field.label"
-          :hint="field.optional ? 'Optional' : undefined"
-          :help="field.hint"
-        >
-          <HealthFieldInput v-model="session.draft[field.name]" :field="field" />
-        </UFormField>
-      </div>
-    </fieldset>
+  <div>
+    <UForm ref="form" :schema="schema" :state="session.draft" novalidate class="space-y-8" @submit="onSubmit">
+      <fieldset v-for="group in model.groups" :key="group.title">
+        <legend class="mb-4 flex items-center gap-2 font-medium text-highlighted">
+          <UIcon :name="group.icon" class="size-4 text-primary" />
+          {{ group.title }}
+        </legend>
+        <div class="grid gap-x-4 gap-y-5 sm:grid-cols-2">
+          <UFormField
+            v-for="field in group.fields"
+            :key="field.name"
+            :name="field.name"
+            :label="field.label"
+            :hint="field.optional ? 'Optional' : undefined"
+            :help="field.hint"
+          >
+            <template v-if="field === bmiField" #hint>
+              <UButton size="sm" variant="link" class="p-0" @click="calculating = true">
+                Calculate BMI
+              </UButton>
+            </template>
+            <HealthFieldInput v-model="session.draft[field.name]" :field="field" />
+          </UFormField>
+        </div>
+      </fieldset>
 
-    <div class="flex flex-wrap gap-2">
-      <UButton type="submit" size="lg" :loading="session.loading" class="w-full justify-center sm:w-auto">
-        Estimate risk
-      </UButton>
-      <UButton size="lg" color="neutral" variant="soft" icon="i-lucide-wand-sparkles" @click="fill(model.example)">
-        Try an example
-      </UButton>
-      <UButton size="lg" color="neutral" variant="ghost" @click="fill({})">
-        Reset
-      </UButton>
-    </div>
-  </UForm>
+      <div class="flex flex-wrap gap-2">
+        <UButton type="submit" size="lg" :loading="session.loading" class="w-full justify-center sm:w-auto">
+          Estimate risk
+        </UButton>
+        <UButton size="lg" color="neutral" variant="soft" icon="i-lucide-wand-sparkles" @click="fill(model.example)">
+          Try an example
+        </UButton>
+        <UButton size="lg" color="neutral" variant="ghost" @click="fill({})">
+          Reset
+        </UButton>
+      </div>
+    </UForm>
+
+    <BmiCalculator v-if="bmiField" v-model:open="calculating" :field="bmiField" @use="useBmi" />
+  </div>
 </template>
