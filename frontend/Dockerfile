@@ -1,19 +1,19 @@
 # Use a large Node.js base image to build the application and name it "build"
-FROM node:20-alpine AS build
+FROM node:24-alpine AS build
 
 # Exact same steps as before
 WORKDIR /app
 
-COPY package.json /app
+COPY package.json package-lock.json /app/
 
-RUN npm install
+RUN npm ci
 
 COPY . /app
 
 RUN npm run build
 
 # Create a new Docker image and name it "prod"
-FROM node:20-alpine AS prod
+FROM node:24-alpine AS prod
 
 WORKDIR /app
 

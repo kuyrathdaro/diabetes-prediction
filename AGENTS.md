@@ -12,10 +12,11 @@ A web app that estimates diabetes risk from eight health values. It is education
   - `app/core/model.py`: training, loading and prediction
   - `app/core/config.py`: file paths and feature order
   - `app/schemas/diabetes.py`: request schema (snake_case aliases)
-- `frontend/`: Nuxt 3, Nuxt UI 3, Pinia and TypeScript
-  - `components/Form.vue`: input form and Zod validation
-  - `stores/diabetes.ts`: prediction state and IndexedDB history
-  - `services/diabetes.ts`: API call
+- `frontend/`: Nuxt 4, Nuxt UI 4, Pinia and TypeScript, Node 24 LTS
+  - `app/utils/fields.ts`: the eight fields, with labels, units, limits and validation
+  - `app/components/`: form, result, factor chart and history card
+  - `app/stores/diabetes.ts`: prediction and history state
+  - `app/services/`: API call and IndexedDB storage
 
 ## Run
 
@@ -35,6 +36,7 @@ Frontend, from `frontend/`:
 ```bash
 npm install
 npm run dev    # http://localhost:3000
+npm run typecheck
 npm run build  # production build check
 ```
 
@@ -48,13 +50,21 @@ cd backend && python -m pytest
 
 Tests need a trained model. There are no frontend tests: build it and check the page at desktop and phone widths.
 
-Known issue: both backend tests currently fail because they look for `prediction` at the top level of the response, but the API returns it under `data`.
+Check dependencies for known vulnerabilities:
+
+```bash
+cd frontend && npm audit
+cd backend && pipx run pip-audit -r requirements.txt
+```
 
 ## Conventions
 
-- Keep the feature names and order in `config.py`, the schema, the form and the history table in step.
+- Keep the feature names in `config.py`, the schema and `fields.ts` in step.
+- Skin thickness and insulin are optional. When missing, the model gets 0, as in the training data.
 - API responses use `{ "message": ..., "data": ... }` through `api_response`.
 - Pin direct Python dependencies in `requirements.txt`, stable releases only, saved as UTF-8.
+- `overrides` in `package.json` force patched versions of nested packages. Remove one once `npm audit` stays clean without it.
+- Icons come from the installed Lucide set, so the app never calls an icon service.
 - In the UI, use Nuxt UI components and Tailwind classes.
 - Describe results as an estimate, never a diagnosis, and keep the medical disclaimer.
 - Never commit datasets, model files or secrets.

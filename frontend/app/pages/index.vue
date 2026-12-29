@@ -1,13 +1,53 @@
+<script setup lang="ts">
+const store = useDiabetesStore()
+const panel = useTemplateRef<HTMLElement>('panel')
+
+// On phones the result sits below the form, so bring it into view.
+async function showResult() {
+  await nextTick()
+  if (window.matchMedia('(min-width: 1024px)').matches) return
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  panel.value?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' })
+}
+</script>
+
 <template>
-  <div class="flex justify-center items-start min-h-screen px-4 pt-10">
-    <div class="w-full max-w-7xl">
-      <div class="flex flex-col items-center justify-center gap-8">
-        <div class="w-full max-w-2xl">
-          <Instruction />
-        </div>
-        <div class="w-full max-w-2xl">
-          <Form />
-        </div>
+  <div>
+    <h1 class="text-3xl font-semibold tracking-tight text-highlighted">
+      Estimate your diabetes risk
+    </h1>
+    <p class="mt-2 max-w-2xl text-muted">
+      Enter your health values to see an estimate and what drives it.
+      This is a learning project, not a medical diagnosis.
+    </p>
+
+    <div class="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <UCard>
+        <PredictionForm @predicted="showResult" />
+      </UCard>
+
+      <div ref="panel" class="scroll-mt-20 lg:sticky lg:top-20" aria-live="polite">
+        <UCard>
+          <h2 class="sr-only">
+            Result
+          </h2>
+          <UAlert v-if="store.error" color="error" variant="soft" icon="i-lucide-circle-x" title="No estimate" :description="store.error" />
+          <template v-else-if="store.result && store.values">
+            <PredictionResult :result="store.result" :values="store.values" />
+            <p v-if="store.historyError" class="mt-4 text-sm text-error">
+              {{ store.historyError }}
+            </p>
+          </template>
+          <div v-else class="flex flex-col items-center gap-2 py-10 text-center lg:py-24">
+            <UIcon name="i-lucide-activity" class="size-8 text-dimmed" />
+            <p class="font-medium text-highlighted">
+              Your estimate appears here
+            </p>
+            <p class="max-w-xs text-sm text-muted">
+              No test results to hand? Try the example to see how it works.
+            </p>
+          </div>
+        </UCard>
       </div>
     </div>
   </div>

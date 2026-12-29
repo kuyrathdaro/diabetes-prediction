@@ -1,23 +1,25 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  compatibilityDate: '2024-11-01',
+  compatibilityDate: '2026-12-01',
   devtools: { enabled: true },
-  debug: true,
-  modules: ['@nuxt/ui', '@nuxt/icon', '@pinia/nuxt'],
-  colorMode: {
-    preference: 'light'
-  },
+  modules: ['@nuxt/ui', '@pinia/nuxt'],
   css: ['~/assets/css/main.css'],
+  // Icons ship with the app, so visitors never contact an icon service.
+  icon: {
+    fallbackToApi: false,
+    serverBundle: 'local',
+    clientBundle: { scan: true },
+  },
   app: {
     head: {
-      link: [
-        { rel: 'icon', type: 'image/x-icon', href: '/favicon.svg' }
-      ]
+      htmlAttrs: { lang: 'en' },
+      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
     },
   },
   runtimeConfig: {
     public: {
-      apiBase: 'http://localhost:8000'
-    }
-  }
+      // Override with NUXT_PUBLIC_API_BASE.
+      apiBase: 'http://localhost:8000',
+    },
+  },
 })

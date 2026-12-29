@@ -1,110 +1,65 @@
-import { defineStore } from "pinia";
-import { DiabetesService } from "@/services/diabetes";
-import { openDB } from "idb";
+import { defineStore } from 'pinia'
+import { describeError, predictDiabetes } from '~/services/diabetes'
+import { addHistory, clearHistory, deleteHistory, listHistory } from '~/services/history'
+import type { HealthValues, HistoryEntry, PredictionResult } from '~/types/diabetes'
 
-const diabetesService = new DiabetesService();
-const DB_NAME = "diabetes-db";
-const STORE_NAME = "history";
+export const useDiabetesStore = defineStore('diabetes', () => {
+  const values = ref<HealthValues | null>(null)
+  const result = ref<PredictionResult | null>(null)
+  const loading = ref(false)
+  const error = ref<string | null>(null)
+  const historyError = ref<string | null>(null)
+  const history = ref<HistoryEntry[]>([])
 
-// Version helpers
-function getCurrentDBVersion() {
-  return Number(localStorage.getItem("diabetes-db-version") || 1);
-}
-function setCurrentDBVersion(version: number) {
-  localStorage.setItem("diabetes-db-version", String(version));
-}
+  async function predict(input: HealthValues) {
+    loading.value = true
+    error.value = null
+    try {
+      const prediction = await predictDiabetes(input)
+      values.value = input
+      result.value = prediction
+    }
+    catch (cause) {
+      result.value = null
+      error.value = describeError(cause)
+      console.error('Prediction failed:', cause)
+      return
+    }
+    finally {
+      loading.value = false
+    }
 
-async function getDB() {
-  const version = getCurrentDBVersion();
-  return openDB(DB_NAME, version, {
-    upgrade(db) {
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME, {
-          keyPath: "id",
-          autoIncrement: true,
-        });
-      }
-    },
-  });
-}
-
-async function saveHistoryToDB(history: any[]) {
-  const db = await getDB();
-  const tx = db.transaction(STORE_NAME, "readwrite");
-  await tx.objectStore(STORE_NAME).clear();
-  for (const item of history) {
-    const plainItem = JSON.parse(JSON.stringify(item));
-    await tx.objectStore(STORE_NAME).add(plainItem);
+    await changeHistory(() => addHistory({
+      ...input,
+      prediction: result.value!.prediction === 1,
+      probability: result.value!.probability,
+      date: new Date().toISOString(),
+    }), 'This estimate couldn\'t be saved to your history.')
   }
-  await tx.done;
-}
 
-async function loadHistoryFromDB() {
-  const db = await getDB();
-  return await db.getAll(STORE_NAME);
-}
+  function reset() {
+    values.value = null
+    result.value = null
+    error.value = null
+    historyError.value = null
+  }
 
-// This function now bumps the version and stores it in localStorage
-async function resetHistoryStore() {
-  const newVersion = Date.now(); // Always use a new, higher version
-  setCurrentDBVersion(newVersion);
-  const db = await openDB(DB_NAME, newVersion, {
-    upgrade(db) {
-      if (db.objectStoreNames.contains(STORE_NAME)) {
-        db.deleteObjectStore(STORE_NAME);
-      }
-      db.createObjectStore(STORE_NAME, {
-        keyPath: "id",
-        autoIncrement: true,
-      });
-    },
-  });
-  db.close();
-}
+  /** Runs a change, then reloads the list. Private browsing can block storage. */
+  async function changeHistory(change: () => Promise<unknown>, message: string) {
+    historyError.value = null
+    try {
+      await change()
+      history.value = (await listHistory()).reverse()
+    }
+    catch (cause) {
+      historyError.value = message
+      console.error('History failed:', cause)
+    }
+  }
 
-export const useDiabetesStore = defineStore("diabetes", {
-  state: () => ({
-    prediction: null as null | boolean,
-    inputData: null as null | any,
-    loading: false,
-    error: null as null | string,
-    history: [] as Array<any>,
-  }),
+  const loadHistory = () => changeHistory(async () => {}, 'Your history couldn\'t be loaded.')
+  const removeEntry = (id: number) => changeHistory(() => deleteHistory(id), 'That entry couldn\'t be deleted.')
+  const removeAll = () => changeHistory(clearHistory, 'Your history couldn\'t be cleared.')
 
-  actions: {
-    async predict(input_data: Record<string, any>) {
-      this.loading = true;
-      this.error = null;
-      this.prediction = null;
-      this.inputData = input_data;
-
-      try {
-        const result = await diabetesService.predictDiabetes(input_data);
-        this.prediction = result?.data?.prediction === 1;
-        const plainInput = JSON.parse(JSON.stringify(input_data));
-        const historyItem = {
-          ...plainInput,
-          prediction: this.prediction,
-          date: new Date().toISOString(),
-        };
-        this.history.push(historyItem);
-        await saveHistoryToDB(
-          this.history.map((item) => JSON.parse(JSON.stringify(item)))
-        );
-      } catch (err: any) {
-        this.error = "Failed to fetch prediction";
-        console.error("Prediction API error:", err);
-      } finally {
-        this.loading = false;
-      }
-    },
-    async loadHistory() {
-      this.history = await loadHistoryFromDB();
-    },
-    async clearHistory() {
-      this.history = [];
-      await resetHistoryStore();
-      window.location.reload();
-    },
-  },
-});
+  return { values, result, loading, error, historyError, history, predict, reset, loadHistory, removeEntry, removeAll }
+})

@@ -18,7 +18,7 @@ services:
     ports:
       - "3000:3000"
     environment:
-      NUXT_PUBLIC_API_URL: http://localhost:800
+      NUXT_PUBLIC_API_BASE: http://localhost:8000
     networks:
       - diabetes-net
     depends_on:

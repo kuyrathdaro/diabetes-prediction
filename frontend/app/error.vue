@@ -1,19 +1,26 @@
 <script setup lang="ts">
 import type { NuxtError } from '#app'
 
-const props = defineProps({
-    error: Object as () => NuxtError
-})
+const props = defineProps<{ error: NuxtError }>()
+
+const notFound = computed(() => props.error.status === 404)
 </script>
+
 <template>
-    <section class="bg-white">
-    <div class="py-8 px-4 mx-auto max-w-screen-xl lg:py-16 lg:px-6">
-        <div class="mx-auto max-w-screen-sm text-center">
-            <h1 class="mb-4 text-7xl tracking-tight font-extrabold lg:text-9xl text-primary-600">404</h1>
-            <p class="mb-4 text-3xl tracking-tight font-bold text-gray-900 md:text-4xl">Something's missing.</p>
-            <p class="mb-4 text-lg font-light text-gray-500">Sorry, we can't find that page. You'll find lots to explore on the home page. </p>
-            <a href="/" class="inline-flex text-white bg-primary-600 hover:bg-primary-800 focus:ring-4 focus:outline-none focus:ring-primary-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center my-4">Back to Homepage</a>
-        </div>
-    </div>
-</section>
+  <UApp>
+    <main class="min-h-screen flex flex-col items-center justify-center gap-4 px-4 text-center">
+      <p class="text-sm font-medium text-muted">
+        Error {{ error.status }}
+      </p>
+      <h1 class="text-3xl font-semibold text-highlighted">
+        {{ notFound ? 'Page not found' : 'Something went wrong' }}
+      </h1>
+      <p class="text-muted max-w-md">
+        {{ notFound ? 'This page doesn\'t exist or has moved.' : 'The page could not be shown. Please try again.' }}
+      </p>
+      <UButton size="lg" @click="clearError({ redirect: '/' })">
+        Back to the form
+      </UButton>
+    </main>
+  </UApp>
 </template>
