@@ -29,10 +29,27 @@ def load_model_and_scaler():
 
 def make_prediction(model, scaler, input_data: DiabetesInput):
     data_dict = input_data.model_dump()
-    input_df = pd.DataFrame([data_dict], columns=FEATURES)
+    # The dataset records unmeasured values as 0, so the model expects the same.
+    values = {name: 0 if value is None else value for name, value in data_dict.items()}
+    input_df = pd.DataFrame([values], columns=FEATURES)
     scaled_input = scaler.transform(input_df)
-    prediction = model.predict(scaled_input)[0]
     return {
         "input": data_dict,
-        "prediction": int(prediction),
+        "prediction": int(model.predict(scaled_input)[0]),
+        "probability": round(float(model.predict_proba(scaled_input)[0][1]), 4),
+        "factors": explain_prediction(model, scaled_input[0], data_dict),
     }
+
+
+def explain_prediction(model, scaled_values, data_dict):
+    """How far each measured value moves the score from the dataset average.
+
+    Positive impacts raise the estimated risk. Strongest first.
+    """
+    aliases = {name: field.alias for name, field in DiabetesInput.model_fields.items()}
+    factors = [
+        {"feature": aliases[name], "impact": round(float(weight * value), 4)}
+        for name, weight, value in zip(FEATURES, model.coef_[0], scaled_values)
+        if data_dict[name] is not None
+    ]
+    return sorted(factors, key=lambda factor: abs(factor["impact"]), reverse=True)

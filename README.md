@@ -1,20 +1,20 @@
 # Diabetes Prediction
 
 A full-stack web application for predicting diabetes using the PIMA Diabetes Dataset.  
-This project features a FastAPI backend for machine learning inference and a Nuxt 3 frontend with IndexedDB-powered history, modern UI, and responsive design.
+This project features a FastAPI backend for machine learning inference and a Nuxt 4 frontend with IndexedDB-powered history, modern UI, and responsive design.
 
-![Demo](assets/demo.gif)
+![Screenshot](assets/screenshot.png)
 
 ---
 
 ## Features
 
-- **Frontend (Nuxt 3 + Nuxt UI + Pinia)**
+- **Frontend (Nuxt 4 + Nuxt UI + Pinia)**
   - User-friendly form for diabetes prediction input
-  - Displays prediction results with clear visual feedback
+  - Shows the estimated risk as a percentage, and what raised or lowered it
   - History of predictions stored locally in IndexedDB (even after reload)
-  - Responsive, modern UI with Nuxt UI Table and badge styles
-  - Ability to clear prediction history
+  - Works on phones and desktops, in light and dark mode
+  - Delete single history entries or clear them all
 
 - **Backend (FastAPI)**
   - REST API for diabetes prediction
@@ -25,7 +25,7 @@ This project features a FastAPI backend for machine learning inference and a Nux
 
 ## Tech Stack
 
-- **Frontend:** Nuxt 3, Nuxt UI, Pinia, IndexedDB (via idb), TypeScript
+- **Frontend:** Nuxt 4, Nuxt UI, Pinia, IndexedDB (via idb), TypeScript
 - **Backend:** FastAPI, Python, scikit-learn (or similar ML library)
 - **Other:** Docker support, modern best practices
 
@@ -35,8 +35,8 @@ This project features a FastAPI backend for machine learning inference and a Nux
 
 ### Prerequisites
 
-- Node.js (v18+ recommended)
-- Python 3.8+
+- Node.js 24 LTS (22.22.3 or newer also works)
+- Python 3.14
 - Docker (optional, for containerized deployment)
 
 ---
@@ -62,36 +62,30 @@ backend/data/diabetes.csv
     pip install -r requirements.txt
     ```
 
-2. **Run FastAPI server:**
+2. **Train the model (first-time setup, and after scikit-learn updates):**
     ```bash
-    uvicorn main:app --reload
-    ```
-3. **Train the model (first-time setup):**
-   
-    After starting the server, open your browser or use a tool like curl or Postman to call the training route:
-    ```bash
-    POST http://localhost:8000/train-model
+    python -m app.train
     ```
 
-1. **API will be available at:**
-   ```http://localhost:8000```
+    This needs `data/diabetes.csv` and saves the model to `models/`.
+
+3. **Run FastAPI server:**
+    ```bash
+    uvicorn app.main:app --reload
+    ```
+
+4. **API will be available at:**
+   `http://localhost:8000`
+
+### Settings
+
+`ALLOWED_ORIGINS` lists the sites that may call the API from a browser, separated by commas. It defaults to `http://localhost:3000`. Set it to your frontend's address when you deploy:
+
+```bash
+ALLOWED_ORIGINS=https://example.com uvicorn app.main:app
+```
 
 ---
-
-## Model Training via API
-
-- Endpoint: POST /train-model
-- Purpose: Trains a new model and saves it to the models/ directory
-- Requires: data/diabetes.csv to be present
-  
-**Example (with curl):**
-
-  ```bash
-  POST http://localhost:8000/train-model
-  ```
-
----
-
 
 ## Frontend Setup
 
@@ -114,6 +108,7 @@ backend/data/diabetes.csv
 ## Docker (Optional)
 
 - You can use the provided Dockerfiles to build and run both frontend and backend containers.
+- Train the model once with `docker compose run --rm backend python -m app.train`.
 - Make sure to check `.dockerignore` files for optimized builds.
 
 ---
@@ -122,7 +117,7 @@ backend/data/diabetes.csv
 
 1. Open the frontend in your browser.
 2. Fill in the form with patient data.
-3. Submit to get a prediction (Diabetic / Not Diabetic).
+3. Submit to get an estimated risk.
 4. View your prediction history in the History tab/page.
 5. Clear history if needed.
 
@@ -133,12 +128,10 @@ backend/data/diabetes.csv
 ```
 diabetes-prediction/
 ├── backend/         # FastAPI backend
-│   ├── main.py
+│   ├── app/main.py
 │   └── ...
-├── frontend/        # Nuxt 3 frontend
-│   ├── components/
-│   ├── pages/
-│   ├── stores/
+├── frontend/        # Nuxt 4 frontend
+│   ├── app/         # components, pages, stores
 │   └── ...
 └── README.md
 ```
@@ -148,7 +141,7 @@ diabetes-prediction/
 ## Customization
 
 - **Model:** Replace or retrain the ML model in the backend as needed.
-- **UI:** Adjust Nuxt UI components and table columns to fit your data.
+- **UI:** Adjust Nuxt UI components, and the fields in `app/utils/fields.ts`, to fit your data.
 - **Persistence:** IndexedDB is used for local history; you can extend this for user accounts or remote storage.
 
 ---
@@ -171,5 +164,5 @@ Always consult a qualified healthcare professional for medical advice.
 
 - [PIMA Diabetes Dataset](https://www.kaggle.com/datasets/uciml/pima-indians-diabetes-database)
 - [FastAPI](https://fastapi.tiangolo.com/)
-- [Nuxt 3](https://nuxt.com/)
+- [Nuxt 4](https://nuxt.com/)
 - [Nuxt UI](https://ui.nuxt.com/)

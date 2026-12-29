@@ -4,6 +4,32 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [Unreleased]
+
+### Added
+- AGENTS.md, CLAUDE.md, GEMINI.md and PLAN.md
+- Risk percentage and contributing factors in the API and the interface
+- Dark mode, an example button, and deleting single history entries
+
+### Changed
+- Redesigned interface
+- Frontend moved to Nuxt 4 and Node 24, which clears 60 known vulnerabilities in the old packages
+- Skin thickness and insulin are optional
+- Backend moved to Python 3.14 with current stable, pinned dependencies. Retrain any existing model: files saved by an older scikit-learn may not load correctly
+
+### Security
+- Removed the public `/train-model` endpoint. Train with `python -m app.train` instead
+- The API only accepts browser requests from `ALLOWED_ORIGINS` (default `http://localhost:3000`)
+- The API rejects out-of-range values and no longer returns internal error text
+
+### Fixed
+- Decimal values such as a BMI of 33.6 could not be submitted
+- A prediction made after reloading the page erased earlier history
+- The history page cut off the prediction and overflowed on phones
+- `npm ci` failed on Linux, and Docker used the wrong API setting
+
+---
+
 ## [1.1.0] - 2025-06-20
 
 ### Added

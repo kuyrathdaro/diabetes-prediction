@@ -1,0 +1,15 @@
+<template>
+  <footer class="border-t border-default">
+    <UContainer class="flex flex-col gap-4 py-6 text-sm text-muted sm:flex-row sm:items-start sm:justify-between">
+      <p class="max-w-2xl">
+        <strong class="font-medium text-default">Not a medical diagnosis.</strong>
+        The model learned from 768 women of Pima heritage aged 21 and over, so it may not fit anyone else.
+        Talk to a doctor about your health.
+      </p>
+      <nav aria-label="Legal" class="flex shrink-0 gap-4">
+        <ULink to="/privacy">Privacy</ULink>
+        <ULink to="/terms">Terms</ULink>
+      </nav>
+    </UContainer>
+  </footer>
+</template>

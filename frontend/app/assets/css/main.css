@@ -1,0 +1,16 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+:root {
+  --ui-container: 72rem;
+  /* Darker than the default so white button text is readable. */
+  --ui-primary: var(--ui-color-primary-700);
+  --factor-raises: #f47230;
+  --factor-lowers: #257de0;
+}
+
+.dark {
+  --ui-primary: var(--ui-color-primary-400);
+  --factor-raises: #e76624;
+  --factor-lowers: #338ced;
+}

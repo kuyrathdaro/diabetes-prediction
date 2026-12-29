@@ -1,0 +1,16 @@
+# Plan
+
+## Done
+
+- [x] Move the backend to Python 3.14 and current stable libraries
+- [x] Add guide files for coding agents
+- [x] Update to Nuxt 4 and current Node packages, and clear all known vulnerabilities
+- [x] Redesign the interface: grouped form, risk percentage, contributing factors, history cards, dark mode
+- [x] Fix blocked decimals, lost history, hidden errors, failing tests, the lockfile, the Docker API setting and the privacy page
+- [x] Secure the API: training is a command, value limits, allowed origins, no internal error text
+
+## Proposed, awaiting the owner's approval
+
+- [ ] Treat zeros as missing when training
+- [ ] Catch more diabetic cases, accepting more false alarms
+- [ ] Load the model once instead of on every request
