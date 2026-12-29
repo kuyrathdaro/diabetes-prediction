@@ -114,4 +114,5 @@ cd backend && pipx run pip-audit -r requirements.txt
 - Never commit datasets, model files or secrets.
 - Commit messages follow the existing style: `feat:`, `fix:`, `docs:`, `chore:`.
 - Record notable changes in `CHANGELOG.md`.
+- The diagrams in `README.md` (How It Works) name the algorithms, cut-offs and training steps. Update them when those change.
 - See `PLAN.md` for planned work. Items marked as proposed need the owner's approval first.
