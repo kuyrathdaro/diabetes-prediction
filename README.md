@@ -169,14 +169,14 @@ python -m ml.evaluate
 | Model | Cases found (recall) | Flagged people who have diabetes (precision) | Accuracy | ROC AUC |
 |---|---|---|---|---|
 | With lab results | 72.8% | 63.6% | 75.8% | 0.834 |
-| Without a blood test | 77.2% | 30.8% | 72.7% | 0.823 |
+| Without a blood test | 78.1% | 29.7% | 71.2% | 0.823 |
 
 Both use logistic regression. Gradient boosting is available with `--algorithm boosting`, for `ml.evaluate` and `ml.train`, but it does about the same here:
 
 | Model, gradient boosting | Recall | Precision | Accuracy | ROC AUC |
 |---|---|---|---|---|
 | With lab results | 73.5% | 62.9% | 75.5% | 0.823 |
-| Without a blood test | 79.0% | 30.1% | 71.5% | 0.824 |
+| Without a blood test | 80.0% | 29.1% | 70.1% | 0.824 |
 
 The lab model counts a risk of 35% or more as higher. At 50%, it was right slightly more often (77.5%), but found only 57.5% of the people with diabetes.
 
@@ -186,13 +186,13 @@ A good overall score can hide a group that a model often gets wrong. `python -m 
 
 | Without a blood test | People with diabetes | Cases found | Flagged people who have diabetes |
 |---|---|---|---|
-| 18 to 34 | 532 | 19.9% | 23.1% |
-| 35 to 49 | 3,419 | 55.7% | 26.7% |
+| 18 to 34 | 532 | 53.8% | 8.1% |
+| 35 to 49 | 3,419 | 59.5% | 24.7% |
 | 50 to 64 | 13,084 | 77.7% | 31.0% |
 | 65 to 79 | 15,102 | 84.3% | 32.3% |
 | 80 and over | 3,209 | 74.5% | 26.9% |
-| Men | 16,935 | 77.8% | 30.7% |
-| Women | 18,411 | 76.7% | 30.9% |
+| Men | 16,935 | 78.5% | 29.4% |
+| Women | 18,411 | 77.8% | 30.1% |
 
 | With lab results | People with diabetes | Cases found | Flagged people who have diabetes |
 |---|---|---|---|
@@ -201,7 +201,7 @@ A good overall score can hide a group that a model often gets wrong. `python -m 
 | 40 to 49 | 65 | 76.9% | 68.5% |
 | 50 and over | 43 | 83.7% | 54.5% |
 
-- **The survey model misses most young adults with diabetes.** Their percentages are right on average, but diabetes is rare at that age, so they seldom reach the cut-off of 14%.
+- **The survey model compares people with others of their age.** Diabetes is rare in young adults, so they seldom reach the cut-off of 14%. Twice the average for their age therefore counts as higher too, and the app then says "High for your age". Under 35, this finds 53.8% of cases instead of 19.9%, but also flags 13.6% of the people without diabetes instead of 1.5%. From age 50 it changes nothing.
 - The lab study has only women, and only 9 people with diabetes aged 60 or older. It says nothing about men, and little about older people.
 
 ### Reading the numbers

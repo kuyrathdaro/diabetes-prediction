@@ -18,8 +18,8 @@
 - [x] Browser tests in the project, and every check run by GitHub on each pull request
 - [x] BMI calculator and "what if" sliders
 - [x] Accuracy by age and sex, for every version
+- [x] Compare survey estimates with people of the same age, to miss fewer young adults
 
 ## Proposed, awaiting the owner's approval
 
-- [ ] Help the survey model warn more young adults: it finds few cases under 35, because of its single cut-off
 - [ ] Treat zeros as missing when training

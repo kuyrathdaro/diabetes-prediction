@@ -1,8 +1,10 @@
+import numpy as np
 import pandas as pd
 from threadpoolctl import ThreadpoolController
 
 from ml import artifacts
 from ml.base import ModelSpec
+from ml.decision import average_for_age, counts_as_higher
 from ml.inference.explain import column_impacts
 from ml.inference.loader import live_model
 
@@ -19,11 +21,17 @@ def predict(spec: ModelSpec, values: dict) -> dict:
     """
     version, trained = live_model(spec.name)
     row = pd.DataFrame([spec.encode(values)], columns=list(spec.columns))
-    probability = float(trained.pipeline.predict_proba(row)[0][1])
+    probabilities = trained.pipeline.predict_proba(row)[:, 1]
+    probability = float(probabilities[0])
+    age_average = average_for_age(spec, row, trained.age_averages)
+    higher = bool(counts_as_higher(probabilities, trained.cutoff, age_average, trained.age_factor)[0])
     return {
-        "prediction": int(probability >= trained.cutoff),
+        "prediction": int(higher),
         "probability": round(probability, 4),
         "cutoff": round(trained.cutoff, 4),
+        "age_average": None if np.isnan(age_average[0]) else round(float(age_average[0]), 4),
+        # Below the cut-off, and only higher than usual for this age.
+        "high_for_age": higher and probability < trained.cutoff,
         "factors": explain(spec, trained, row, values),
         "model_version": version,
     }

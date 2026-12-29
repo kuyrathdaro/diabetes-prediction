@@ -69,6 +69,7 @@ export const useDiabetesStore = defineStore('diabetes', () => {
       model: id,
       model_version: result.model_version,
       ...(result.demo && { demo: true }),
+      ...(result.high_for_age && { high_for_age: true }),
       prediction: result.prediction === 1,
       probability: result.probability,
       date: new Date().toISOString(),

@@ -63,6 +63,23 @@ test('survey can be answered by hand', async ({ page }) => {
   await expect(page.getByText('Below-average estimated risk')).toBeVisible()
 })
 
+test('a young person is compared with others of the same age', async ({ page }) => {
+  await open(page)
+  await page.getByText('Without a blood test').click()
+  await page.getByRole('button', { name: 'Try an example' }).click()
+  await page.locator('input[name=age]').fill('22')
+  await page.locator('input[name=bmi]').fill('40')
+  await page.getByRole('combobox').click()
+  await page.getByRole('option', { name: 'Poor' }).click()
+  await page.getByRole('radiogroup', { name: 'High cholesterol' }).getByText('No', { exact: true }).click()
+  await estimate(page)
+  await expect(page.getByText('High for your age')).toBeVisible()
+  await expect(page.getByText('times the average for your age')).toBeVisible()
+  await expect(page.getByText('well above most people your age')).toBeVisible()
+  await goTo(page, 'History')
+  await expect(page.getByText(/^High for your age: \d+%$/)).toBeVisible()
+})
+
 test('each way of estimating keeps its own answers and result', async ({ page }) => {
   await open(page)
   await estimateExample(page)

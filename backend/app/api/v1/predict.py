@@ -76,5 +76,8 @@ def predict_from_lab_results(data: LabInput = Body(...), what_if: bool = False):
 def predict_from_survey(data: SurveyInput = Body(...), what_if: bool = False):
     """Estimates risk from survey answers, without a blood test (CDC model)."""
     result = estimate(SURVEY, data.model_dump(), what_if)
-    message = "Above the survey average" if result["prediction"] == 1 else "Below the survey average"
+    if result["high_for_age"]:
+        message = "High for this age"
+    else:
+        message = "Above the survey average" if result["prediction"] == 1 else "Below the survey average"
     return api_response(message=message, data={"input": data.model_dump(), **result})

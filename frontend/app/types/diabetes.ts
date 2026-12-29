@@ -14,6 +14,10 @@ export interface PredictionResult {
   probability: number
   /** Estimates from here up count as higher risk. */
   cutoff: number
+  /** Average for people of the same age. Missing for models that don't compare ages. */
+  age_average: number | null
+  /** Below the cut-off, but much higher than the average for this age. */
+  high_for_age: boolean
   factors: Factor[]
   /** Which trained version made the estimate. */
   model_version: string
@@ -30,6 +34,8 @@ export interface HistoryEntry {
   id: number
   date: string
   prediction: boolean
+  /** The estimate only counted as higher for the person's age. */
+  high_for_age?: boolean
   /** Missing on entries saved before the survey model: those are 'lab'. */
   model?: ModelId
   /** Which trained version made the estimate. Missing on older entries. */

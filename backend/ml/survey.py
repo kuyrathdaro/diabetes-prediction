@@ -56,7 +56,9 @@ SURVEY = ModelSpec(
     algorithms={"logistic": build_logistic, "boosting": build_boosting},
     encode=encode,
     # Only 14% of the survey has diabetes, so a 50% cut-off would miss most cases.
-    # Estimates above the survey average count as higher risk.
+    # Estimates above the survey average count as higher risk. Young people seldom get there, so twice
+    # the average for their own age counts too. Under 35, that finds 54% of cases instead of 20%,
+    # and also flags 14% of the people without diabetes instead of 2%.
     choose_cutoff=lambda targets: float(targets.mean()),
     groups={
         # The limits are the survey's age groups, see age_group().
@@ -65,4 +67,6 @@ SURVEY = ModelSpec(
         ),
         "Sex": lambda X: X["Sex"].map({0: "Women", 1: "Men"}),
     },
+    age_column="Age",
+    age_factor=2,
 )

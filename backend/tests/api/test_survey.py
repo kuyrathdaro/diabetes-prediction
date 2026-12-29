@@ -2,7 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from tests.people import SURVEY_PERSON
+from tests.people import SURVEY_PERSON, YOUNG_PERSON_AT_RISK
 
 client = TestClient(app)
 HEALTHY = {"age": 35, "bmi": 23, "general_health": 1, "high_blood_pressure": False, "high_cholesterol": False}
@@ -23,6 +23,27 @@ def test_prediction_compares_with_the_average():
     assert high["cutoff"] == low["cutoff"] < 0.5
     assert high["prediction"] == 1 and high["probability"] > high["cutoff"]
     assert low["prediction"] == 0 and low["probability"] < low["cutoff"]
+
+
+def test_young_people_are_compared_with_their_own_age():
+    young = predict(**YOUNG_PERSON_AT_RISK)
+    assert 2 * young["age_average"] <= young["probability"] < young["cutoff"]
+    assert young["prediction"] == 1 and young["high_for_age"] is True
+
+    healthy = predict(**{**HEALTHY, "age": 22})
+    assert healthy["age_average"] == young["age_average"]
+    assert healthy["prediction"] == 0 and healthy["high_for_age"] is False
+
+
+def test_above_the_average_is_not_only_high_for_the_age():
+    high = predict(general_health=5, bmi=45)
+    assert high["prediction"] == 1 and high["high_for_age"] is False
+
+
+def test_the_message_says_what_the_estimate_is_compared_with():
+    assert post(**YOUNG_PERSON_AT_RISK).json()["message"] == "High for this age"
+    assert post(**HEALTHY).json()["message"] == "Below the survey average"
+    assert post(general_health=5, bmi=45).json()["message"] == "Above the survey average"
 
 
 def test_every_answer_is_explained_strongest_first():

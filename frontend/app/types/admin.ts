@@ -29,6 +29,8 @@ export interface ModelVersion {
   trained_at: string
   rows: number
   cutoff: number
+  /** How many times the average for their age also counts as higher risk. */
+  age_factor: number | null
   metrics: Metrics
   /** Missing for versions trained before groups were measured. */
   groups: GroupCounts[] | null

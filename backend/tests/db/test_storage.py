@@ -37,11 +37,11 @@ def test_versions_from_before_the_database_are_imported(empty_storage):
     first, second = (train(MODELS["lab"], "logistic") for _ in range(2))
     (empty_storage / "lab" / "live.json").write_text(json.dumps({"version": first}))
     (empty_storage / "settings.json").write_text(json.dumps({"hidden": ["survey"]}))
-    # Versions trained before groups were measured don't have any.
+    # Versions trained before these were added don't have them.
     file = empty_storage / "lab" / "versions" / first / "metadata.json"
-    file.write_text(json.dumps({key: value for key, value in json.loads(file.read_text()).items() if key != "groups"}))
+    file.write_text(json.dumps({key: value for key, value in json.loads(file.read_text()).items() if key not in ("groups", "age_factor")}))
     details = artifacts.list_versions("lab")
-    details[1]["groups"] = None
+    details[1].update(groups=None, age_factor=None)
 
     # The same files, but a new and empty database.
     with engine().begin() as connection:
