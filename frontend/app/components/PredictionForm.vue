@@ -29,6 +29,15 @@ function fill(values: HealthValues) {
   form.value?.clear()
 }
 
+let lastSample: HealthValues | undefined
+
+/** A random sample, but never the same one twice in a row, so every tap changes the form. */
+function trySample() {
+  const others = props.model.samples.filter(sample => sample !== lastSample)
+  lastSample = others[Math.floor(Math.random() * others.length)]!
+  fill(lastSample)
+}
+
 function useBmi(bmi: number) {
   session.value.draft.bmi = bmi
   form.value?.clear('bmi')
@@ -74,7 +83,7 @@ function useBmi(bmi: number) {
         <UButton type="submit" size="lg" :loading="session.loading" class="w-full justify-center sm:w-auto">
           Estimate risk
         </UButton>
-        <UButton size="lg" color="neutral" variant="soft" icon="i-lucide-wand-sparkles" @click="fill(model.example)">
+        <UButton size="lg" color="neutral" variant="soft" icon="i-lucide-wand-sparkles" @click="trySample">
           Try an example
         </UButton>
         <UButton size="lg" color="neutral" variant="ghost" @click="fill({})">

@@ -1,5 +1,5 @@
 import { findrisc } from '../app/utils/findrisc'
-import { estimate, expect, goTo, open, percent, test } from './test'
+import { estimate, expect, fillSample, goTo, open, percent, test } from './test'
 
 const lowest = {
   age: 30, sex: 'female', bmi: 22, waist: 70, daily_activity: true, daily_vegetables: true,
@@ -52,7 +52,7 @@ test('the 10-year test works in the browser only', async ({ page }) => {
   await estimate(page)
   await expect(page.getByText(/^(Enter a (whole )?number|Choose an answer)$/)).toHaveCount(9)
 
-  await page.getByRole('button', { name: 'Try an example' }).click()
+  await fillSample(page)
   await estimate(page)
   await expect(percent(page)).toHaveText('17%')
   await expect(page.getByTestId('points')).toHaveText('14')
