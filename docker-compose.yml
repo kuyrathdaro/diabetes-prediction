@@ -48,6 +48,8 @@ services:
       - "3000:3000"
     environment:
       NUXT_PUBLIC_API_BASE: http://localhost:8000
+      # Read as text, also when it is only digits.
+      NUXT_PUBLIC_CONTACT: "${CONTACT:-}"
     depends_on:
       - backend
 

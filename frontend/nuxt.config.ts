@@ -24,6 +24,8 @@ export default defineNuxtConfig({
     public: {
       // Override with NUXT_PUBLIC_API_BASE.
       apiBase: 'http://localhost:8000',
+      // Shown on the privacy page, for example an email address. Override with NUXT_PUBLIC_CONTACT.
+      contact: '',
     },
   },
 })

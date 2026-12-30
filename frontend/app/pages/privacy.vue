@@ -1,5 +1,8 @@
 <script setup lang="ts">
 useHead({ title: 'Privacy' })
+
+// Set by whoever runs the site, see README.md.
+const { contact } = useRuntimeConfig().public
 </script>
 
 <template>
@@ -51,6 +54,14 @@ useHead({ title: 'Privacy' })
     <p class="mb-4 text-default">
       You can delete single estimates or your whole history at any time on the History page. The server has nothing about you to show, correct or delete, apart from what may be in technical logs.
     </p>
+
+    <template v-if="contact">
+      <h2 class="mt-6 mb-2 text-xl font-semibold text-highlighted">Contact</h2>
+      <p class="mb-4 text-default">
+        Questions about your privacy: {{ contact }}.
+        Depending on where you live, you can also complain to your data protection authority.
+      </p>
+    </template>
 
     <h2 class="mt-6 mb-2 text-xl font-semibold text-highlighted">Changes to This Policy</h2>
     <p class="mb-4 text-default">

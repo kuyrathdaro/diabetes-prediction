@@ -68,9 +68,11 @@ const symptoms = [
     <p class="mt-8 text-sm text-muted">
       Source: US Centers for Disease Control and Prevention, pages on
       <ULink to="https://www.cdc.gov/diabetes/signs-symptoms/index.html" target="_blank" class="underline">symptoms</ULink>,
+      <ULink to="https://www.cdc.gov/diabetes/risk-factors/index.html" target="_blank" class="underline">risk factors</ULink>,
       <ULink to="https://www.cdc.gov/diabetes/diabetes-testing/index.html" target="_blank" class="underline">testing</ULink> and
       <ULink to="https://www.cdc.gov/diabetes/about/diabetic-ketoacidosis.html" target="_blank" class="underline">diabetic ketoacidosis</ULink>.
-      The CDC has no part in this app.
+      The CDC's pages are free to read, and say more than this one. We put them in our own words.
+      Neither the CDC nor the US government endorses this app or has any part in it.
     </p>
   </div>
 </template>
