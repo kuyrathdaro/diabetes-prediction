@@ -46,7 +46,8 @@ export type PredictionModel = Estimator & {
   /** Helps visitors choose. Must match the people in the data behind it. */
   guide: { tells: string, suits: string, suitsLess: string }
   groups: FieldGroup[]
-  example: HealthValues
+  /** Answers to try the form with. Made to land on either side of the cut-off. */
+  samples: { lower: HealthValues, higher: HealthValues }
   higherLabel: string
   lowerLabel: string
   /** Explains the percentage. */
@@ -76,15 +77,26 @@ export const models: Record<ModelId, PredictionModel> = {
     lowerLabel: 'Lower estimated risk',
     meaning: percent => `In the study data, about ${percent} of people with a score like this had diabetes.`,
     cutoffLabel: percent => `${percent} cut-off`,
-    // A real row of the dataset. Its insulin was not measured.
-    example: {
-      pregnancies: 6,
-      glucose: 148,
-      blood_pressure: 72,
-      skin_thickness: 35,
-      bmi: 33.6,
-      diabetes_pedigree: 0.627,
-      age: 50,
+    // Two real rows of the dataset. Their insulin was not measured.
+    samples: {
+      lower: {
+        pregnancies: 1,
+        glucose: 85,
+        blood_pressure: 66,
+        skin_thickness: 29,
+        bmi: 26.6,
+        diabetes_pedigree: 0.351,
+        age: 31,
+      },
+      higher: {
+        pregnancies: 6,
+        glucose: 148,
+        blood_pressure: 72,
+        skin_thickness: 35,
+        bmi: 33.6,
+        diabetes_pedigree: 0.627,
+        age: 50,
+      },
     },
     groups: [
       {
@@ -130,17 +142,31 @@ export const models: Record<ModelId, PredictionModel> = {
     lowerLabel: 'Below-average estimated risk',
     meaning: percent => `In the survey, about ${percent} of people with answers like these had diabetes. Some of them didn't know it.`,
     cutoffLabel: percent => `${percent} survey average`,
-    example: {
-      age: 62,
-      sex: 'female',
-      bmi: 31.5,
-      general_health: 3,
-      physical_activity: true,
-      high_blood_pressure: true,
-      high_cholesterol: true,
-      heart_disease: false,
-      difficulty_walking: false,
-      family_history: false,
+    samples: {
+      lower: {
+        age: 35,
+        sex: 'male',
+        bmi: 23.5,
+        general_health: 2,
+        physical_activity: true,
+        high_blood_pressure: false,
+        high_cholesterol: false,
+        heart_disease: false,
+        difficulty_walking: false,
+        family_history: false,
+      },
+      higher: {
+        age: 62,
+        sex: 'female',
+        bmi: 33.5,
+        general_health: 4,
+        physical_activity: false,
+        high_blood_pressure: true,
+        high_cholesterol: true,
+        heart_disease: false,
+        difficulty_walking: false,
+        family_history: true,
+      },
     },
     groups: [
       {
@@ -194,16 +220,29 @@ export const models: Record<ModelId, PredictionModel> = {
     lowerLabel: 'Low risk in 10 years',
     meaning: percent => `About ${percent} of people with a score like this get type 2 diabetes within 10 years.`,
     cutoffLabel: percent => `${percent} moderate risk`,
-    example: {
-      age: 52,
-      sex: 'female',
-      bmi: 28.4,
-      waist: 91,
-      daily_activity: false,
-      daily_vegetables: true,
-      blood_pressure_medicine: false,
-      high_blood_sugar: false,
-      relatives: 'close',
+    samples: {
+      lower: {
+        age: 41,
+        sex: 'female',
+        bmi: 23.1,
+        waist: 76,
+        daily_activity: true,
+        daily_vegetables: true,
+        blood_pressure_medicine: false,
+        high_blood_sugar: false,
+        relatives: 'none',
+      },
+      higher: {
+        age: 52,
+        sex: 'female',
+        bmi: 28.4,
+        waist: 91,
+        daily_activity: false,
+        daily_vegetables: true,
+        blood_pressure_medicine: false,
+        high_blood_sugar: false,
+        relatives: 'close',
+      },
     },
     groups: [
       {

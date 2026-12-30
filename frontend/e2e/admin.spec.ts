@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { estimate, estimateExample, expect, open, test } from './test'
+import { estimate, estimateExample, expect, fillSample, open, test } from './test'
 
 const PASSWORD = process.env.ADMIN_PASSWORD ?? ''
 
@@ -74,7 +74,7 @@ test('shows the accuracy by age and sex', async ({ page }) => {
 test('turns a way of estimating off for visitors', async ({ page, context }) => {
   const visitor = await context.newPage()
   await open(visitor)
-  await visitor.getByRole('button', { name: 'Try an example' }).click()
+  await fillSample(visitor)
 
   await signIn(page)
   const labSwitch = lab(page).getByRole('switch')

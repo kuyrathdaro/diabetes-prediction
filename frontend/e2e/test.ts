@@ -49,8 +49,12 @@ export async function estimate(page: Page) {
   await page.getByRole('button', { name: 'Estimate risk' }).click()
 }
 
+/** Fills in the form with made-up answers. */
+export const fillSample = (page: Page, risk: 'Lower' | 'Higher' = 'Higher') =>
+  page.getByRole('button', { name: `${risk} risk`, exact: true }).click()
+
 export async function estimateExample(page: Page) {
-  await page.getByRole('button', { name: 'Try an example' }).click()
+  await fillSample(page)
   await estimate(page)
   await expect(percent(page)).toHaveText(/^[<>]?\d+%$/)
 }

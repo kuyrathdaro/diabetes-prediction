@@ -1,4 +1,4 @@
-import { consent, estimate, estimateExample, expect, goTo, open, percent, test } from './test'
+import { consent, estimate, estimateExample, expect, fillSample, goTo, open, percent, test } from './test'
 
 test('lab form rejects missing and impossible values', async ({ page }) => {
   await open(page)
@@ -26,9 +26,29 @@ test('lab example gives an estimate with its reasons', async ({ page }) => {
   await expect(page.getByText('This is not a diagnosis')).toBeVisible()
 })
 
+test('the samples fill in each form, for a lower and a higher risk', async ({ page }) => {
+  await open(page)
+  const results = {
+    'With lab results': ['Lower estimated risk', 'Higher estimated risk'],
+    'Without a blood test': ['Below-average estimated risk', 'Above-average estimated risk'],
+    'In the next 10 years': ['Low risk in the next 10 years', 'Moderate risk in the next 10 years'],
+  }
+  for (const [option, [lower, higher]] of Object.entries(results)) {
+    await page.getByText(option, { exact: true }).click()
+    await fillSample(page, 'Lower')
+    await estimate(page)
+    await expect(page.getByText(lower!, { exact: true })).toBeVisible()
+    // Another sample replaces the answers, and clears the result of the last one.
+    await fillSample(page, 'Higher')
+    await expect(percent(page)).toHaveCount(0)
+    await estimate(page)
+    await expect(page.getByText(higher!, { exact: true })).toBeVisible()
+  }
+})
+
 test('higher glucose gives a higher estimate', async ({ page }) => {
   await open(page)
-  await page.getByRole('button', { name: 'Try an example' }).click()
+  await fillSample(page)
   const glucose = page.locator('input[name=glucose]')
   await glucose.fill('80')
   await estimate(page)
@@ -80,7 +100,7 @@ test('nothing is sent without consent', async ({ page }) => {
   await open(page)
   for (const option of ['With lab results', 'Without a blood test']) {
     await page.getByText(option, { exact: true }).click()
-    await page.getByRole('button', { name: 'Try an example' }).click()
+    await fillSample(page)
     await expect(consent(page)).not.toBeChecked()
     await send.click()
     await expect(page.getByText('Tick this box to get an estimate')).toBeVisible()
@@ -138,9 +158,10 @@ test('survey can be answered by hand', async ({ page }) => {
 test('a young person is compared with others of the same age', async ({ page }) => {
   await open(page)
   await page.getByText('Without a blood test').click()
-  await page.getByRole('button', { name: 'Try an example' }).click()
+  await fillSample(page)
   await page.locator('input[name=age]').fill('22')
   await page.locator('input[name=bmi]').fill('40')
+  await page.getByRole('radiogroup', { name: 'Physically active' }).getByText('Yes', { exact: true }).click()
   await page.getByRole('combobox').click()
   await page.getByRole('option', { name: 'Fair' }).click()
   await page.getByRole('radiogroup', { name: 'High cholesterol' }).getByText('No', { exact: true }).click()
@@ -167,7 +188,7 @@ test('a version from the phone survey keeps its own questions', async ({ page })
   await expect(page.getByText('The data covers ages 18 and over')).toBeVisible()
   await expect(page.getByText('High cholesterol')).toBeVisible()
   await expect(page.getByText('Diabetes in the family')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Try an example' }).click()
+  await fillSample(page)
   const request = page.waitForRequest('**/predict-diabetes/survey')
   await estimate(page)
   expect((await request).postDataJSON()).not.toHaveProperty('family_history')
@@ -204,7 +225,7 @@ test('demo mode is marked everywhere', async ({ page }) => {
 test('says so when the server is down', async ({ page }) => {
   await open(page)
   await page.route('**/predict-diabetes', route => route.abort())
-  await page.getByRole('button', { name: 'Try an example' }).click()
+  await fillSample(page)
   await estimate(page)
   await expect(page.getByText('can\'t be reached')).toBeVisible()
 })

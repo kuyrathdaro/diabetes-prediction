@@ -57,7 +57,7 @@ async function showResult() {
               Your estimate appears here
             </p>
             <p class="max-w-xs text-sm text-muted">
-              Fill in the form, or try the example to see how it works.
+              Fill in the form, or use a sample to see how it works.
             </p>
           </div>
         </UCard>
