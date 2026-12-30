@@ -118,6 +118,8 @@ cd backend && pipx run pip-audit -r requirements.txt
 - Icons come from the installed Lucide set, so the app never calls an icon service.
 - In the UI, use Nuxt UI components and Tailwind classes.
 - Describe results as an estimate, never a diagnosis, and keep the medical disclaimer. Every result shows `DoctorAdvice.vue`, and links to `/doctor`. Medical facts there come from the CDC: check the source before changing them.
+- The CDC's rules for its content: name the source, say it doesn't endorse the app, link to the originals, keep the meaning, no logo.
+- Never write that the terms remove all liability, or that the app meets medical device or privacy law. Nobody qualified has checked it.
 - The privacy page must match what the code does. Update it whenever something new is sent, stored or logged.
 - Never commit datasets, model files or secrets.
 - Commit messages follow the existing style: `feat:`, `fix:`, `docs:`, `chore:`.

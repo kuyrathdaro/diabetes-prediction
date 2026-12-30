@@ -62,6 +62,17 @@ test('every result leads to when to see a doctor', async ({ page }) => {
   }
 })
 
+test('the form names the terms, and where the answers go', async ({ page }) => {
+  await open(page)
+  const main = page.getByRole('main')
+  await expect(main.getByText('aren\'t saved there')).toBeVisible()
+  await page.getByText('In the next 10 years').click()
+  await expect(main.getByText('stay in this browser')).toBeVisible()
+  await main.getByRole('link', { name: 'Terms' }).click()
+  await expect(page.getByText('without any warranty')).toBeVisible()
+  await expect(page.getByText('As far as the law allows')).toBeVisible()
+})
+
 test('survey can be answered by hand', async ({ page }) => {
   await open(page)
   await page.getByText('Without a blood test').click()

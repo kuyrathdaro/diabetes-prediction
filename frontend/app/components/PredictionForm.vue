@@ -67,6 +67,11 @@ function useBmi(bmi: number) {
           Reset
         </UButton>
       </div>
+      <p class="text-sm text-muted">
+        By estimating, you accept the <ULink to="/terms" class="underline">Terms</ULink>: this is not medical advice.
+        {{ model.endpoint ? 'Your answers go to the server for the estimate and aren\'t saved there.' : 'Your answers stay in this browser.' }}
+        <ULink to="/privacy" class="underline">Privacy</ULink>
+      </p>
     </UForm>
 
     <BmiCalculator v-if="bmiField" v-model:open="calculating" :field="bmiField" @use="useBmi" />

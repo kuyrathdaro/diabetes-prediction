@@ -7,6 +7,8 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- A line below each form that names the terms and says where the answers go
+- `NUXT_PUBLIC_CONTACT` (`CONTACT` in `.env`) shows who to ask about privacy on the privacy page
 - Every result says not to rely on it, and links to a new page on when to see a doctor, with symptoms, tests and emergency signs from the CDC
 - Below the options, the app says what the chosen one tells you, whom it suits and whom it suits less
 - A third way to estimate: the risk of getting type 2 diabetes in the next 10 years, with the published FINDRISC points. It runs in the browser, so the answers never reach the server
@@ -31,6 +33,8 @@ All notable changes to this project will be documented in this file.
 - Dark mode, an example button, and deleting single history entries
 
 ### Changed
+- The terms say when not to use the app, that estimates come without warranty, and that its makers aren't liable as far as the law allows
+- The page on when to see a doctor follows the CDC's rules for using its content: source, no endorsement, and links to the free originals
 - The privacy page says exactly what leaves the browser, what the server keeps and what the browser keeps
 - The model without a blood test learns from NHANES instead of a CDC phone survey, and asks one more question: whether a parent, brother or sister has diabetes. Tested on the same people, it finds 83.4% of cases instead of 75.7%, precision goes from 32.1% to 32.4% and accuracy from 69.3% to 68.2%. Its target is now diabetes, without prediabetes, but with people who don't know they have it. Get the data with `python -m ml.nhanes`, then train the survey model again. Until then, the live version keeps its own questions
 - `GET /models` also names the dataset behind each model
