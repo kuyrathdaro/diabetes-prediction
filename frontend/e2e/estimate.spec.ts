@@ -22,6 +22,7 @@ test('lab example gives an estimate with its reasons', async ({ page }) => {
   await expect(page.getByText('35% cut-off')).toBeVisible()
   await expect(page.getByText('Estimated without insulin.')).toBeVisible()
   await expect(page.getByRole('region', { name: 'What moved this estimate' }).getByRole('listitem')).toHaveCount(7)
+  await expect(page.getByText('Don\'t rely on this estimate')).toBeVisible()
   await expect(page.getByText('This is not a diagnosis')).toBeVisible()
 })
 
@@ -35,6 +36,30 @@ test('higher glucose gives a higher estimate', async ({ page }) => {
   await glucose.fill('195')
   await estimate(page)
   await expect(page.getByText('Higher estimated risk')).toBeVisible()
+})
+
+test('each option says who it suits', async ({ page }) => {
+  await open(page)
+  const guide = page.getByRole('region', { name: /^Who .* is for$/ })
+  await expect(guide).toContainText('Women from 21')
+  await expect(guide).toContainText('see a doctor')
+  await page.getByText('Without a blood test').click()
+  await expect(guide).toContainText('Men and women from 20')
+  await page.getByText('In the next 10 years').click()
+  await expect(guide).toContainText('from 35 to 64 without diabetes')
+})
+
+test('every result leads to when to see a doctor', async ({ page }) => {
+  for (const option of ['With lab results', 'Without a blood test', 'In the next 10 years']) {
+    await open(page)
+    await page.getByText(option, { exact: true }).click()
+    await estimateExample(page)
+    const advice = page.getByRole('main').getByText('This is not a diagnosis')
+    await expect(advice).toContainText('blood test')
+    await advice.getByRole('link', { name: 'When to see a doctor' }).click()
+    await expect(page.getByRole('heading', { name: 'When to see a doctor' })).toBeVisible()
+    await expect(page.getByText('Get emergency help right away')).toBeVisible()
+  }
 })
 
 test('survey can be answered by hand', async ({ page }) => {
@@ -92,6 +117,8 @@ test('a version from the phone survey keeps its own questions', async ({ page })
   await open(page)
   await expect(page.getByText('CDC phone survey')).toBeVisible()
   await page.getByText('Without a blood test').click()
+  await expect(page.getByText('Men and women from 18')).toBeVisible()
+  await expect(page.getByText('The data covers ages 18 and over')).toBeVisible()
   await expect(page.getByText('High cholesterol')).toBeVisible()
   await expect(page.getByText('Diabetes in the family')).toHaveCount(0)
   await page.getByRole('button', { name: 'Try an example' }).click()

@@ -24,12 +24,14 @@ async function showResult() {
     </h1>
     <p class="mt-2 max-w-2xl text-muted">
       Enter your health values to see an estimate and what drives it.
-      This is a learning project, not a medical diagnosis.
+      This is a learning project, not a medical diagnosis, so don't base decisions about your health on it.
     </p>
 
     <DemoNotice v-if="store.demo" class="mt-6" />
 
     <ModelPicker v-if="store.visible.length > 1" v-model="store.modelId" :visible="store.visible" :datasets="store.datasets" class="mt-8" />
+
+    <ModelGuide :model="store.model" class="mt-3" />
 
     <div ref="columns" class="mt-6 grid scroll-mt-20 items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <UCard>

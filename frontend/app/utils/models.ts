@@ -43,6 +43,8 @@ export type PredictionModel = Estimator & {
   icon: string
   /** One line in the model picker. */
   summary: string
+  /** Helps visitors choose. Must match the people in the data behind it. */
+  guide: { tells: string, suits: string, suitsLess: string }
   groups: FieldGroup[]
   example: HealthValues
   higherLabel: string
@@ -65,6 +67,11 @@ export const models: Record<ModelId, PredictionModel> = {
     name: 'With lab results',
     icon: 'i-lucide-flask-conical',
     summary: 'Uses a glucose test. Pima study of 768 women.',
+    guide: {
+      tells: 'Your chance of having diabetes now, from lab results.',
+      suits: 'Women from 21 who have the result of a 2-hour glucose tolerance test.',
+      suitsLess: 'Men, because the study had only women, all of Pima heritage. Women from 60, because it had few of them.',
+    },
     higherLabel: 'Higher estimated risk',
     lowerLabel: 'Lower estimated risk',
     meaning: percent => `In the study data, about ${percent} of people with a score like this had diabetes.`,
@@ -114,6 +121,11 @@ export const models: Record<ModelId, PredictionModel> = {
     name: 'Without a blood test',
     icon: 'i-lucide-clipboard-list',
     summary: 'Ten questions. CDC health survey of 30,919 US adults.',
+    guide: {
+      tells: 'Your chance of having diabetes now, also if you don\'t know it yet.',
+      suits: 'Men and women from 20 without lab results. Most questions are a simple yes or no.',
+      suitsLess: 'Adults under 35, because it misses more cases at that age. People outside the US, because everyone in the survey lived there.',
+    },
     higherLabel: 'Above-average estimated risk',
     lowerLabel: 'Below-average estimated risk',
     meaning: percent => `In the survey, about ${percent} of people with answers like these had diabetes. Some of them didn't know it.`,
@@ -173,6 +185,11 @@ export const models: Record<ModelId, PredictionModel> = {
     name: 'In the next 10 years',
     icon: 'i-lucide-calendar-clock',
     summary: 'Nine questions. Finnish test, for people without diabetes.',
+    guide: {
+      tells: 'Your chance of getting type 2 diabetes in the next 10 years. It doesn\'t tell you whether you have it now.',
+      suits: 'Men and women from 35 to 64 without diabetes. You need a tape measure for your waist.',
+      suitsLess: 'Younger and older people, and people outside Finland, because the study didn\'t include them.',
+    },
     higherLabel: 'Raised risk in 10 years',
     lowerLabel: 'Low risk in 10 years',
     meaning: percent => `About ${percent} of people with a score like this get type 2 diabetes within 10 years.`,
@@ -231,6 +248,11 @@ export const models: Record<ModelId, PredictionModel> = {
   },
 }
 
+const phoneSurveyHints: Record<string, string> = {
+  age: 'The data covers ages 18 and over',
+  physical_activity: 'Any exercise in the past 30 days, outside work',
+}
+
 /**
  * The survey form for a live version from before NHANES. It learned from a CDC phone survey,
  * without the question about family. Can go once no such version is in use.
@@ -238,12 +260,17 @@ export const models: Record<ModelId, PredictionModel> = {
 const phoneSurvey: PredictionModel = {
   ...models.survey,
   summary: 'Nine questions. CDC phone survey of 253,680 US adults.',
+  guide: {
+    ...models.survey.guide,
+    tells: 'Your chance of having diabetes or prediabetes now. People who had it without knowing it count as healthy in this data.',
+    suits: 'Men and women from 18 without lab results. Most questions are a simple yes or no.',
+  },
   meaning: percent => `In the survey, about ${percent} of people with answers like these reported diabetes or prediabetes.`,
   groups: models.survey.groups.map(group => ({
     ...group,
     fields: group.fields
       .filter(field => field.name !== 'family_history')
-      .map(field => (field.name === 'physical_activity' ? { ...field, hint: 'Any exercise in the past 30 days, outside work' } : field)),
+      .map(field => (field.name in phoneSurveyHints ? { ...field, hint: phoneSurveyHints[field.name] } : field)),
   })),
 }
 

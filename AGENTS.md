@@ -107,6 +107,7 @@ cd backend && pipx run pip-audit -r requirements.txt
 - The survey model's cut-off is the survey average (12%), because a 50% cut-off would miss most cases. Its target is diabetes, also when only the blood test shows it (HbA1c from 6.5%). Twice the average for a person's age also counts as higher (`age_factor`), because young people seldom reach the average. A version keeps the averages it was trained with.
 - NHANES asks some groups more often, so its rows have weights (`weight_column`). They shape the model, the cut-off and the averages by age. The accuracy counts every person once.
 - Survey versions from before NHANES learned from a phone survey, without `family_history`, and must keep working. Predictions use only the columns a version was trained with. `GET /models` sends `datasets`, and `modelFor` in `models.ts` picks the matching form.
+- Each option says who it suits (`guide` in `models.ts`, and a table in `README.md`). Update both when a dataset or its age range changes.
 - Never compare the scores of versions trained on different datasets. The admin page hides the differences then.
 - `ml/decision.py` decides what counts as higher, for training and predictions alike. Never compare with the cut-off anywhere else.
 - Never return exception text from the API. Log it instead. Validation errors say what is wrong, but never repeat the value.
@@ -116,7 +117,8 @@ cd backend && pipx run pip-audit -r requirements.txt
 - `overrides` in `package.json` force patched versions of nested packages. Remove one once `npm audit` stays clean without it.
 - Icons come from the installed Lucide set, so the app never calls an icon service.
 - In the UI, use Nuxt UI components and Tailwind classes.
-- Describe results as an estimate, never a diagnosis, and keep the medical disclaimer.
+- Describe results as an estimate, never a diagnosis, and keep the medical disclaimer. Every result shows `DoctorAdvice.vue`, and links to `/doctor`. Medical facts there come from the CDC: check the source before changing them.
+- The privacy page must match what the code does. Update it whenever something new is sent, stored or logged.
 - Never commit datasets, model files or secrets.
 - Commit messages follow the existing style: `feat:`, `fix:`, `docs:`, `chore:`.
 - Record notable changes in `CHANGELOG.md`.

@@ -7,9 +7,9 @@ const higher = computed(() => props.result.prediction === 1)
 const percent = computed(() => formatPercent(props.result.probability))
 const cutoff = computed(() => `${props.result.cutoff * 100}%`)
 const advice = computed(() => {
-  if (props.result.high_for_age) return 'This is not a diagnosis. Your risk is below the survey average, but well above most people your age. Mention it to a doctor at your next visit.'
-  if (higher.value) return 'This is not a diagnosis. Consider asking a doctor about a diabetes test.'
-  return 'This is not a diagnosis, and a low estimate can miss diabetes. See a doctor if you have symptoms or concerns.'
+  if (props.result.high_for_age) return 'This is not a diagnosis. Your risk is below the survey average, but well above most people your age. Ask a doctor whether you should have a blood test.'
+  if (higher.value) return 'This is not a diagnosis. Only a blood test can show whether you have diabetes, so ask a doctor for one.'
+  return 'This is not a diagnosis, and a low estimate can miss diabetes. Only a blood test can tell. See a doctor if you have symptoms or concerns.'
 })
 const skipped = computed(() => fieldsOf(props.model).filter(field => field.optional && props.values[field.name] === undefined))
 </script>
@@ -53,13 +53,12 @@ const skipped = computed(() => fieldsOf(props.model).filter(field => field.optio
       </div>
     </div>
 
+    <DoctorAdvice :advice="advice" />
+
     <FactorChart :model="model" :factors="result.factors" :values="values" />
 
     <p v-if="skipped.length" class="text-sm text-muted">
       Estimated without {{ skipped.map(field => field.label.toLowerCase()).join(' and ') }}.
-    </p>
-    <p class="text-sm text-default">
-      {{ advice }}
     </p>
   </div>
 </template>
