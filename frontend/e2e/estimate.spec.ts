@@ -1,4 +1,4 @@
-import { estimate, estimateExample, expect, goTo, open, percent, test } from './test'
+import { consent, estimate, estimateExample, expect, goTo, open, percent, test } from './test'
 
 test('lab form rejects missing and impossible values', async ({ page }) => {
   await open(page)
@@ -65,12 +65,47 @@ test('every result leads to when to see a doctor', async ({ page }) => {
 test('the form names the terms, and where the answers go', async ({ page }) => {
   await open(page)
   const main = page.getByRole('main')
-  await expect(main.getByText('aren\'t saved there')).toBeVisible()
+  await expect(main.getByText('They aren\'t saved there')).toBeVisible()
   await page.getByText('In the next 10 years').click()
   await expect(main.getByText('stay in this browser')).toBeVisible()
   await main.getByRole('link', { name: 'Terms' }).click()
   await expect(page.getByText('without any warranty')).toBeVisible()
   await expect(page.getByText('As far as the law allows')).toBeVisible()
+})
+
+test('nothing is sent without consent', async ({ page }) => {
+  const sent: string[] = []
+  page.on('request', request => request.method() === 'POST' && sent.push(request.url()))
+  const send = page.getByRole('button', { name: 'Estimate risk' })
+  await open(page)
+  for (const option of ['With lab results', 'Without a blood test']) {
+    await page.getByText(option, { exact: true }).click()
+    await page.getByRole('button', { name: 'Try an example' }).click()
+    await expect(consent(page)).not.toBeChecked()
+    await send.click()
+    await expect(page.getByText('Tick this box to get an estimate')).toBeVisible()
+  }
+  expect(sent).toEqual([])
+
+  await consent(page).click()
+  await expect(page.getByText('Tick this box to get an estimate')).toHaveCount(0)
+  await send.click()
+  await expect(percent(page)).toBeVisible()
+  await expect(page.getByText('What if this were different?')).toBeVisible()
+  expect(sent).toHaveLength(1)
+
+  // Withdrawn: the sliders would send values too, so they go away.
+  await consent(page).click()
+  await expect(page.getByText('What if this were different?')).toHaveCount(0)
+  await send.click()
+  await expect(page.getByText('Tick this box to get an estimate')).toBeVisible()
+  expect(sent).toHaveLength(1)
+
+  // The 10-year test sends nothing, so it doesn't ask. The next visit asks again.
+  await page.getByText('In the next 10 years').click()
+  await expect(consent(page)).toHaveCount(0)
+  await open(page)
+  await expect(consent(page)).not.toBeChecked()
 })
 
 test('survey can be answered by hand', async ({ page }) => {

@@ -21,6 +21,10 @@ const { contact } = useRuntimeConfig().public
     </ul>
 
     <p class="mb-4 text-default">
+      Your answers are only sent if you agree, with the box above the "Estimate risk" button. We ask again on every visit. Untick it at any time, and nothing more is sent.
+    </p>
+
+    <p class="mb-4 text-default">
       We never ask for your name, email or other contact details. Please don't enter health values of someone else without their consent.
     </p>
 

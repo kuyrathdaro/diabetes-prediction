@@ -429,7 +429,7 @@ diabetes-prediction/
 Running the app on your own computer is one thing. Offering it to the public brings rules that depend on the country. This is a starting point, not legal advice:
 
 - **Medical devices:** software that estimates the risk of a disease can count as a medical device, whatever its disclaimer says. In the EU, what the app is meant to do decides ([guidance MDCG 2019-11](https://health.ec.europa.eu/document/download/b45335c5-1679-4c71-a91c-fc7a4d37f12b_en)), and that can include the 10-year test. In the US, see the FDA's [policy for software functions](https://www.fda.gov/media/80958/download).
-- **Health data:** in the EU and UK, health values need a stronger legal basis, such as explicit consent, and visitors must learn who runs the site. Set `CONTACT` in `.env` (or `NUXT_PUBLIC_CONTACT`) to show a contact on the privacy page. The app doesn't ask for explicit consent yet.
+- **Health data:** in the EU and UK, health values need a stronger legal basis, such as explicit consent, and visitors must learn who runs the site. Set `CONTACT` in `.env` (or `NUXT_PUBLIC_CONTACT`) to show a contact on the privacy page. The forms already ask for consent before anything is sent, once per visit. It isn't recorded, because the server keeps nothing about visitors. Ask your lawyer whether that is enough where you are.
 - **Liability:** the terms limit it as far as the law allows. In many countries, no terms can exclude it for injury caused by negligence.
 - **CDC content:** the page on when to see a doctor names the CDC as its source and says that it doesn't endorse the app, as [its rules](https://www.cdc.gov/other/agencymaterials.html) ask. Never use its logo. Compare the page with the CDC's once a year.
 
