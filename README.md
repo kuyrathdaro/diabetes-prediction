@@ -13,7 +13,7 @@ This project features a FastAPI backend for machine learning inference and a Nux
   - Three ways to estimate: with lab results, with ten questions and no blood test, or for the next 10 years
   - Shows the estimated risk as a percentage, and what raised or lowered it
   - "What if" sliders, to see how the estimate reacts to another BMI or glucose
-  - Sample answers for a lower and a higher risk in each form, to try it with one tap
+  - "Try an example" fills in a random sample, to test each form with one tap
   - BMI calculator, from height and weight in metric or US units
   - History of predictions stored locally in IndexedDB (even after reload)
   - Works on phones and desktops, in light and dark mode

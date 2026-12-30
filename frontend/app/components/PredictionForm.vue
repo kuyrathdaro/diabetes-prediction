@@ -29,6 +29,15 @@ function fill(values: HealthValues) {
   form.value?.clear()
 }
 
+let lastSample: HealthValues | undefined
+
+/** A random sample, but never the same one twice in a row, so every tap changes the form. */
+function trySample() {
+  const others = props.model.samples.filter(sample => sample !== lastSample)
+  lastSample = others[Math.floor(Math.random() * others.length)]!
+  fill(lastSample)
+}
+
 function useBmi(bmi: number) {
   session.value.draft.bmi = bmi
   form.value?.clear('bmi')
@@ -38,18 +47,6 @@ function useBmi(bmi: number) {
 <template>
   <div>
     <UForm ref="form" :schema="schema" :validate="checkConsent" :state="session.draft" novalidate class="space-y-8" @submit="onSubmit">
-      <div role="group" aria-labelledby="samples" class="flex flex-wrap items-center gap-2">
-        <p id="samples" class="w-full text-sm text-muted sm:mr-1 sm:w-auto">
-          Just testing? Fill in a sample:
-        </p>
-        <UButton color="neutral" variant="soft" icon="i-lucide-trending-down" @click="fill(model.samples.lower)">
-          Lower risk
-        </UButton>
-        <UButton color="neutral" variant="soft" icon="i-lucide-trending-up" @click="fill(model.samples.higher)">
-          Higher risk
-        </UButton>
-      </div>
-
       <fieldset v-for="group in model.groups" :key="group.title">
         <legend class="mb-4 flex items-center gap-2 font-medium text-highlighted">
           <UIcon :name="group.icon" class="size-4 text-primary" />
@@ -85,6 +82,9 @@ function useBmi(bmi: number) {
       <div class="flex flex-wrap gap-2">
         <UButton type="submit" size="lg" :loading="session.loading" class="w-full justify-center sm:w-auto">
           Estimate risk
+        </UButton>
+        <UButton size="lg" color="neutral" variant="soft" icon="i-lucide-wand-sparkles" @click="trySample">
+          Try an example
         </UButton>
         <UButton size="lg" color="neutral" variant="ghost" @click="fill({})">
           Reset

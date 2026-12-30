@@ -1,4 +1,4 @@
-import { consent, estimate, estimateExample, expect, fillSample, goTo, open, percent, test } from './test'
+import { consent, estimate, estimateExample, expect, fillSample, goTo, open, percent, test, tryExample } from './test'
 
 test('lab form rejects missing and impossible values', async ({ page }) => {
   await open(page)
@@ -26,23 +26,29 @@ test('lab example gives an estimate with its reasons', async ({ page }) => {
   await expect(page.getByText('This is not a diagnosis')).toBeVisible()
 })
 
-test('the samples fill in each form, for a lower and a higher risk', async ({ page }) => {
+test('"Try an example" picks one of four at random, for lower and higher risks', async ({ page }) => {
+  test.slow()
   await open(page)
-  const results = {
-    'With lab results': ['Lower estimated risk', 'Higher estimated risk'],
-    'Without a blood test': ['Below-average estimated risk', 'Above-average estimated risk'],
-    'In the next 10 years': ['Low risk in the next 10 years', 'Moderate risk in the next 10 years'],
-  }
-  for (const [option, [lower, higher]] of Object.entries(results)) {
+  const age = page.locator('input[name=age]')
+  for (const option of ['With lab results', 'Without a blood test', 'In the next 10 years']) {
     await page.getByText(option, { exact: true }).click()
-    await fillSample(page, 'Lower')
-    await estimate(page)
-    await expect(page.getByText(lower!, { exact: true })).toBeVisible()
-    // Another sample replaces the answers, and clears the result of the last one.
-    await fillSample(page, 'Higher')
-    await expect(percent(page)).toHaveCount(0)
-    await estimate(page)
-    await expect(page.getByText(higher!, { exact: true })).toBeVisible()
+    const seen = new Map<string, number>()
+    let last = ''
+    // At random, all four usually turn up within ten taps.
+    for (let tap = 0; tap < 60 && seen.size < 4; tap++) {
+      await tryExample(page)
+      await expect(age).not.toHaveValue(last)
+      last = await age.inputValue()
+      if (seen.has(last)) continue
+      // The result of the last example is gone.
+      await expect(percent(page)).toHaveCount(0)
+      await estimate(page)
+      await expect(percent(page)).toHaveText(/^[<>]?\d+%$/)
+      seen.set(last, parseInt((await percent(page).innerText()).replace(/\D/g, '')))
+    }
+    expect(seen.size, option).toBe(4)
+    expect(Math.min(...seen.values()), option).toBeLessThan(12)
+    expect(Math.max(...seen.values()), option).toBeGreaterThan(30)
   }
 })
 

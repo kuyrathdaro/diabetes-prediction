@@ -7,7 +7,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
-- Two sample buttons above each form, for a lower and a higher risk. They replace "Try an example"
+- "Try an example" fills in one of four samples at random, with lower and higher risks
 - The forms ask for consent before health answers go to the server. It is asked on every visit, and can be withdrawn by unticking the box. The test for the next 10 years sends nothing, so it doesn't ask
 - A line below each form that names the terms and says where the answers go
 - `NUXT_PUBLIC_CONTACT` (`CONTACT` in `.env`) shows who to ask about privacy on the privacy page

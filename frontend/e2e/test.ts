@@ -49,9 +49,15 @@ export async function estimate(page: Page) {
   await page.getByRole('button', { name: 'Estimate risk' }).click()
 }
 
-/** Fills in the form with made-up answers. */
-export const fillSample = (page: Page, risk: 'Lower' | 'Higher' = 'Higher') =>
-  page.getByRole('button', { name: `${risk} risk`, exact: true }).click()
+export const tryExample = (page: Page) => page.getByRole('button', { name: 'Try an example' }).click()
+
+/** Examples come at random. Tries until it gets the one the tests know, by its age: lab, survey or 10 years. */
+export async function fillSample(page: Page) {
+  await expect(async () => {
+    await tryExample(page)
+    await expect(page.locator('input[name=age]')).toHaveValue(/^(50|62|52)$/, { timeout: 200 })
+  }).toPass({ intervals: [0], timeout: 20_000 })
+}
 
 export async function estimateExample(page: Page) {
   await fillSample(page)
