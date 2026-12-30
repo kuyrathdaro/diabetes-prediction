@@ -61,7 +61,7 @@ async function showResult() {
             </p>
           </div>
         </UCard>
-        <WhatIf v-if="store.session.result && store.session.values" :key="store.modelId" :model="store.model" :result="store.session.result" :values="store.session.values" />
+        <WhatIf v-if="store.consent && store.session.result && store.session.values" :key="store.modelId" :model="store.model" :result="store.session.result" :values="store.session.values" />
       </div>
     </div>
   </div>

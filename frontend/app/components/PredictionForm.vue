@@ -13,6 +13,12 @@ const form = useTemplateRef('form')
 const bmiField = computed(() => fieldsOf(props.model).find((field): field is NumberField => field.name === 'bmi'))
 const calculating = ref(false)
 
+/** Only for estimates made on the server. The browser's own test sends nothing. */
+const needsConsent = computed(() => props.model.endpoint !== undefined)
+const checkConsent = () => needsConsent.value && !store.consent
+  ? [{ name: 'consent', message: 'Tick this box to get an estimate' }]
+  : []
+
 async function onSubmit(event: FormSubmitEvent<unknown>) {
   await store.predict(props.model.id, event.data as HealthValues)
   emit('predicted')
@@ -31,7 +37,7 @@ function useBmi(bmi: number) {
 
 <template>
   <div>
-    <UForm ref="form" :schema="schema" :state="session.draft" novalidate class="space-y-8" @submit="onSubmit">
+    <UForm ref="form" :schema="schema" :validate="checkConsent" :state="session.draft" novalidate class="space-y-8" @submit="onSubmit">
       <fieldset v-for="group in model.groups" :key="group.title">
         <legend class="mb-4 flex items-center gap-2 font-medium text-highlighted">
           <UIcon :name="group.icon" class="size-4 text-primary" />
@@ -56,6 +62,14 @@ function useBmi(bmi: number) {
         </div>
       </fieldset>
 
+      <UFormField v-if="needsConsent" name="consent">
+        <UCheckbox
+          v-model="store.consent"
+          label="I agree that my health answers are sent to the server for this estimate"
+          description="They aren't saved there. Untick this at any time to stop sending them."
+        />
+      </UFormField>
+
       <div class="flex flex-wrap gap-2">
         <UButton type="submit" size="lg" :loading="session.loading" class="w-full justify-center sm:w-auto">
           Estimate risk
@@ -69,7 +83,9 @@ function useBmi(bmi: number) {
       </div>
       <p class="text-sm text-muted">
         By estimating, you accept the <ULink to="/terms" class="underline">Terms</ULink>: this is not medical advice.
-        {{ model.endpoint ? 'Your answers go to the server for the estimate and aren\'t saved there.' : 'Your answers stay in this browser.' }}
+        <template v-if="!needsConsent">
+          Your answers stay in this browser.
+        </template>
         <ULink to="/privacy" class="underline">Privacy</ULink>
       </p>
     </UForm>

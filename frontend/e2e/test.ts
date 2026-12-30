@@ -41,7 +41,13 @@ export async function open(page: Page, path = '/') {
 }
 
 export const percent = (page: Page) => page.getByTestId('percent')
-export const estimate = (page: Page) => page.getByRole('button', { name: 'Estimate risk' }).click()
+export const consent = (page: Page) => page.getByRole('checkbox', { name: 'I agree that my health answers are sent' })
+
+/** Gives consent where the form asks for it, then asks for the estimate. */
+export async function estimate(page: Page) {
+  if (await consent(page).count() && !await consent(page).isChecked()) await consent(page).click()
+  await page.getByRole('button', { name: 'Estimate risk' }).click()
+}
 
 export async function estimateExample(page: Page) {
   await page.getByRole('button', { name: 'Try an example' }).click()

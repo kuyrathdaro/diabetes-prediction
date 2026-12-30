@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- The forms ask for consent before health answers go to the server. It is asked on every visit, and can be withdrawn by unticking the box. The test for the next 10 years sends nothing, so it doesn't ask
 - A line below each form that names the terms and says where the answers go
 - `NUXT_PUBLIC_CONTACT` (`CONTACT` in `.env`) shows who to ask about privacy on the privacy page
 - Every result says not to rely on it, and links to a new page on when to see a doctor, with symptoms, tests and emergency signs from the CDC

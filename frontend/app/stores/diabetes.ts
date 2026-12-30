@@ -23,6 +23,11 @@ export const useDiabetesStore = defineStore('diabetes', () => {
   const demo = ref(false)
   // Each model keeps its own answers and result when the user switches.
   const sessions = ref<Record<ModelId, Session>>({ lab: newSession(), survey: newSession(), future: newSession() })
+  /**
+   * Whether the visitor agreed to send health values to the server. Asked on every visit and never saved,
+   * so on a shared device nobody inherits someone else's answer.
+   */
+  const consent = ref(false)
   const historyError = ref<string | null>(null)
   const history = ref<HistoryEntry[]>([])
 
@@ -47,6 +52,8 @@ export const useDiabetesStore = defineStore('diabetes', () => {
   }
 
   async function predict(id: ModelId, input: HealthValues) {
+    // The form asks for it. This makes sure that nothing is ever sent without it.
+    if (models[id].endpoint && !consent.value) return
     const target = sessions.value[id]
     target.loading = true
     target.error = null
@@ -102,5 +109,5 @@ export const useDiabetesStore = defineStore('diabetes', () => {
   const removeEntry = (id: number) => changeHistory(() => deleteHistory(id), 'That entry couldn\'t be deleted.')
   const removeAll = () => changeHistory(clearHistory, 'Your history couldn\'t be cleared.')
 
-  return { modelId, visible, datasets, demo, loadModels, model, session, sessions, historyError, history, predict, fill, loadHistory, removeEntry, removeAll }
+  return { modelId, visible, datasets, demo, consent, loadModels, model, session, sessions, historyError, history, predict, fill, loadHistory, removeEntry, removeAll }
 })
