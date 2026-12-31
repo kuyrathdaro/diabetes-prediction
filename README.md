@@ -3,7 +3,7 @@
 A full-stack web application for estimating diabetes risk, using the PIMA Diabetes Dataset or answers from NHANES, a CDC health survey.  
 This project features a FastAPI backend for machine learning inference and a Nuxt 4 frontend with IndexedDB-powered history, modern UI, and responsive design.
 
-![Screenshot](assets/screenshot.png)
+![The app in use: an example is filled in and estimated with lab results, a slider shows a lower glucose, then the same without a blood test and for the next 10 years, and last in dark mode](assets/demo.gif)
 
 ---
 
