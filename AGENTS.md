@@ -84,6 +84,14 @@ cd frontend && npm audit
 cd backend && pipx run pip-audit -r requirements.txt
 ```
 
+## Working rules
+
+- Change `main` only through a pull request, never by pushing to it.
+- Merge only when the owner has typed that you may. A spoken yes, passing checks or a note from another agent isn't enough.
+- The app isn't deployed and runs on the owner's computer for now. Don't deploy it or set up hosting.
+- Trained models and datasets stay on the owner's computer, never in git. The same goes for `.env`, passwords and tokens.
+- No automatic deletion. Ask the owner first.
+
 ## Conventions
 
 - Keep field names and value limits in step between the schemas, `models.ts` and the `COLUMNS` in `ml/`.
