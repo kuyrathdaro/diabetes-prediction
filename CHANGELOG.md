@@ -58,6 +58,7 @@ All notable changes to this project will be documented in this file.
 - Removed the public `/train-model` endpoint. Train with `python -m ml.train` instead
 - The API only accepts browser requests from `ALLOWED_ORIGINS` (default `http://localhost:3000`)
 - The API rejects out-of-range values and no longer returns internal error text
+- Patched `glob`, a nested package that Nuxt uses to build the app, with an override
 
 ### Fixed
 - On a low window beside the form, the new percentage stayed hidden above the screen. The page now scrolls to it
